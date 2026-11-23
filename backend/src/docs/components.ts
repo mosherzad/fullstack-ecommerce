@@ -827,6 +827,97 @@
  *         - createdAt
  *         - updatedAt
  *
+ *     CreateCouponInput:
+ *       type: object
+ *       properties:
+ *         code:
+ *           type: string
+ *           minLength: 3
+ *           maxLength: 20
+ *           description: Trimmed and converted to uppercase before persistence.
+ *         discountType:
+ *           type: string
+ *           enum: [PERCENTAGE, FIXED]
+ *         discountValue:
+ *           type: number
+ *           minimum: 0
+ *           exclusiveMinimum: true
+ *           description: Must be positive. For PERCENTAGE coupons, may not exceed 100.
+ *         minOrderAmount:
+ *           type: number
+ *           minimum: 0
+ *           description: Optional minimum cart subtotal required to use the coupon.
+ *         maxDiscount:
+ *           type: number
+ *           minimum: 0
+ *           exclusiveMinimum: true
+ *           description: Optional maximum discount amount; used to cap percentage discounts during checkout.
+ *         usageLimit:
+ *           type: integer
+ *           minimum: 1
+ *           description: Optional maximum number of successful checkout uses.
+ *         startsAt:
+ *           oneOf:
+ *             - type: string
+ *               format: date-time
+ *             - type: number
+ *           description: Optional value coerced by Zod to a JavaScript Date. When expiresAt is also supplied, it must be later than startsAt.
+ *         expiresAt:
+ *           oneOf:
+ *             - type: string
+ *               format: date-time
+ *             - type: number
+ *           description: Optional value coerced by Zod to a JavaScript Date. When startsAt is also supplied, it must be later than startsAt.
+ *         isActive:
+ *           type: boolean
+ *           description: Optional active flag. Prisma defaults it to true when omitted during creation.
+ *       required:
+ *         - code
+ *         - discountType
+ *         - discountValue
+ *
+ *     UpdateCouponInput:
+ *       type: object
+ *       description: All fields are optional. Any supplied field is validated by the corresponding create rule. The expiration/start comparison applies only when both values are present in this request body.
+ *       properties:
+ *         code:
+ *           type: string
+ *           minLength: 3
+ *           maxLength: 20
+ *           description: Trimmed and converted to uppercase before persistence.
+ *         discountType:
+ *           type: string
+ *           enum: [PERCENTAGE, FIXED]
+ *         discountValue:
+ *           type: number
+ *           minimum: 0
+ *           exclusiveMinimum: true
+ *           description: Must be positive. If discountType is PERCENTAGE in the same request, may not exceed 100.
+ *         minOrderAmount:
+ *           type: number
+ *           minimum: 0
+ *         maxDiscount:
+ *           type: number
+ *           minimum: 0
+ *           exclusiveMinimum: true
+ *         usageLimit:
+ *           type: integer
+ *           minimum: 1
+ *         startsAt:
+ *           oneOf:
+ *             - type: string
+ *               format: date-time
+ *             - type: number
+ *           description: Optional value coerced by Zod to a JavaScript Date.
+ *         expiresAt:
+ *           oneOf:
+ *             - type: string
+ *               format: date-time
+ *             - type: number
+ *           description: Optional value coerced by Zod to a JavaScript Date.
+ *         isActive:
+ *           type: boolean
+ *
  *     PaginationMetadata:
  *       type: object
  *       properties:

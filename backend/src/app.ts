@@ -11,6 +11,7 @@ import cartRouter from "./routes/cartRoute.js";
 import authRouter from "./routes/authRoute.js";
 import couponRoute from "./routes/couponRoute.js";
 import cookieParser from "cookie-parser";
+import docsRoute from "./routes/docsRoute.js";
 import globalErrorHandler from "./controllers/globalErrorHandler.js";
 import { globalLimiter } from "./middleware/rateLimiterMiddleware.js";
 
@@ -33,6 +34,8 @@ app.use("/api/v1/admin", adminRouter);
 app.use("/api/v1/wishlist", wishlistRouter);
 app.use("/api/v1/cart", cartRouter);
 app.use("/api/v1/coupons", couponRoute);
+
+app.use("/api-docs", docsRoute);
 
 app.use(globalErrorHandler);
 
