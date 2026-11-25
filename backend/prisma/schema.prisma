@@ -59,6 +59,7 @@ model Order {
   subtotal       Decimal
   discountAmount Decimal  @default(0)
   total     Decimal     @db.Decimal(10, 2)
+  stripeSessionId String? @unique
 
   paymentMethod   PaymentMethod
   paymentStatus PaymentStatus @default(UNPAID)

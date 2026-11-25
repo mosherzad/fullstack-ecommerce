@@ -1,8 +1,13 @@
 import prisma from "../lib/prisma.js";
+import type { Prisma } from "../generated/prisma/browser.js";
 import AppError from "../utils/appError.js";
 
-export const validateCouponService = async (code: string, subtotal: number) => {
-  const coupon = await prisma.coupon.findUnique({ where: { code } });
+export const validateCouponService = async (
+  code: string,
+  subtotal: number,
+  tx: Prisma.TransactionClient,
+) => {
+  const coupon = await tx.coupon.findUnique({ where: { code } });
 
   if (!coupon) throw new AppError("Coupon not found", 404);
 

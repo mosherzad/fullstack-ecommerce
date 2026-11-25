@@ -136,21 +136,25 @@ const checkout = catchAsync(async (req: Request, res: Response) => {
     return createdOrder;
   });
 
-  try {
-    await sendOrderConfirmationEmail(user.email, {
-      id: order.id,
-      status: order.status,
-      subtotal: Number(order.subtotal),
-      discountAmount: Number(order.discountAmount),
-      total: Number(order.total),
-    });
-  } catch (error) {
-    console.error("Failed to send order confirmation:", error);
+  if (paymentMethod === "COD") {
+    try {
+      await sendOrderConfirmationEmail(user.email, {
+        id: order.id,
+        status: order.status,
+        subtotal: Number(order.subtotal),
+        discountAmount: Number(order.discountAmount),
+        total: Number(order.total),
+      });
+    } catch (error) {
+      console.error("Failed to send order confirmation:", error);
+    }
   }
 
   res.status(201).json({
     status: "success",
-    data: { order },
+    data: {
+      order,
+    },
   });
 });
 
