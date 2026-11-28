@@ -93,6 +93,12 @@ export const retrieveCheckoutSessionService = async (sessionId: string) => {
   return stripe.checkout.sessions.retrieve(sessionId);
 };
 
+export const expireCheckoutSessionService = async (sessionId: string) => {
+  const stripe = getStripe();
+
+  return stripe.checkout.sessions.expire(sessionId);
+};
+
 export const completeCheckoutSessionService = async (
   session: Stripe.Checkout.Session,
 ) => {
@@ -204,6 +210,7 @@ export const cancelUnpaidStripeOrderService = async (
         id: order.id,
         stripeSessionId: session.id,
         status: "PENDING",
+        paymentMethod: "STRIPE",
         paymentStatus: "UNPAID",
       },
       data: {
