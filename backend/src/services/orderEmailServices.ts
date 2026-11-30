@@ -40,6 +40,29 @@ Thank you for shopping with us.
   return sendEmail(email, subject, text);
 };
 
+export const sendOrderProcessingEmail = async (
+  email: string,
+  order: OrderEmailData,
+) => {
+  const subject = "Your Order Has Been Processed";
+
+  const text = `
+Hello,
+
+Your order has been successfully Processed.
+
+Order Details:
+-------------------------
+Order ID: ${order.id}
+Order Status: ${order.status}
+Total: $${order.total.toFixed(2)}
+
+Thank you.
+`;
+
+  return sendEmail(email, subject, text);
+};
+
 export const sendOrderShippedEmail = async (
   email: string,
   order: OrderEmailData,

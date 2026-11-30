@@ -2,7 +2,10 @@ import type { PaymentMethod, Prisma } from "../generated/prisma/browser.js";
 import prisma from "../lib/prisma.js";
 import AppError from "../utils/appError.js";
 import { validateCouponService } from "./validateCouponServices.js";
-
+import {
+  expireCheckoutSessionService,
+  retrieveCheckoutSessionService,
+} from "./paymentServices.js";
 type CheckoutData = {
   shippingAddress: {
     fullName: string;
@@ -155,52 +158,155 @@ export const createOrderService = async (
 
 export const updateOrderStatusService = async (
   orderId: string,
-  status: "PENDING" | "SHIPPED" | "DELIVERED" | "CANCELLED",
+  status: "PENDING" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED",
   userId: string,
   isAdmin: boolean,
 ) => {
-  const updatedOrder = await prisma.$transaction(async (tx) => {
-    const order = await tx.order.findUnique({
-      where: { id: orderId },
-      include: { items: true },
-    });
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+  });
 
-    if (!order) {
-      throw new AppError("Order not found", 404);
+  if (!order) {
+    throw new AppError("Order not found", 404);
+  }
+
+  if (!isAdmin) {
+    if (order.userId !== userId) {
+      throw new AppError("You can only cancel your own orders", 403);
     }
 
-    if (!isAdmin) {
-      if (order.userId !== userId) {
-        throw new AppError("You can only cancel your own orders", 403);
-      }
-
-      if (status !== "CANCELLED") {
-        throw new AppError("You can only cancel your orders", 400);
-      }
+    if (status !== "CANCELLED") {
+      throw new AppError("You can only cancel your orders", 400);
     }
+  }
 
+  if (status === "CANCELLED") {
     if (order.status === "CANCELLED") {
       throw new AppError("Order is already cancelled", 400);
     }
 
-    if (status === "CANCELLED" && order.status !== "PENDING") {
+    if (order.status !== "PENDING") {
       throw new AppError("Only pending orders can be cancelled", 400);
     }
+  }
+
+  if (
+    ["PROCESSING", "SHIPPED", "DELIVERED"].includes(status) &&
+    order.paymentMethod === "STRIPE" &&
+    order.paymentStatus !== "PAID"
+  ) {
+    throw new AppError("Cannot process an unpaid Stripe order", 400);
+  }
+
+  let stripeSessionId: string | null = null;
+
+  if (status === "CANCELLED" && order.paymentMethod === "STRIPE") {
+    if (order.paymentStatus !== "UNPAID") {
+      throw new AppError("Only unpaid Stripe orders can be cancelled", 400);
+    }
+
+    if (!order.stripeSessionId) {
+      throw new AppError("Stripe Checkout Session not found", 409);
+    }
+
+    stripeSessionId = order.stripeSessionId;
+
+    const session = await retrieveCheckoutSessionService(stripeSessionId);
+
+    if (session.metadata?.orderId !== order.id) {
+      throw new AppError("Stripe session does not match the order", 400);
+    }
+
+    if (session.payment_status === "paid") {
+      throw new AppError("This order has already been paid", 400);
+    }
+
+    if (session.status === "complete") {
+      throw new AppError(
+        "Checkout is completed. Payment must be resolved first.",
+        409,
+      );
+    }
+
+    let finalSession = session;
+
+    if (session.status === "open") {
+      try {
+        finalSession = await expireCheckoutSessionService(stripeSessionId);
+      } catch {
+        finalSession = await retrieveCheckoutSessionService(stripeSessionId);
+      }
+    }
+
+    if (
+      finalSession.status !== "expired" ||
+      finalSession.payment_status !== "unpaid"
+    ) {
+      throw new AppError("Checkout Session could not be safely expired", 409);
+    }
+  }
+
+  const updatedOrder = await prisma.$transaction(async (tx) => {
+    const currentOrder = await tx.order.findUnique({
+      where: { id: orderId },
+      include: { items: true },
+    });
+
+    if (!currentOrder) {
+      throw new AppError("Order not found", 404);
+    }
+
+    if (status === "CANCELLED") {
+      if (currentOrder.status !== "PENDING") {
+        throw new AppError("Order has already been cancelled or changed", 409);
+      }
+
+      if (
+        currentOrder.paymentMethod === "STRIPE" &&
+        currentOrder.paymentStatus !== "UNPAID"
+      ) {
+        throw new AppError("Order payment state has changed", 409);
+      }
+
+      if (stripeSessionId && currentOrder.stripeSessionId !== stripeSessionId) {
+        throw new AppError("Stripe session has changed", 409);
+      }
+    }
+
+    const updateWhere =
+      status === "CANCELLED"
+        ? {
+            id: currentOrder.id,
+            status: "PENDING" as const,
+            paymentMethod: currentOrder.paymentMethod,
+            ...(currentOrder.paymentMethod === "STRIPE"
+              ? { paymentStatus: "UNPAID" as const }
+              : {}),
+            ...(stripeSessionId ? { stripeSessionId } : {}),
+          }
+        : {
+            id: currentOrder.id,
+            status: currentOrder.status,
+            ...(currentOrder.paymentMethod === "STRIPE" &&
+            ["PROCESSING", "SHIPPED", "DELIVERED"].includes(status)
+              ? { paymentStatus: "PAID" as const }
+              : {}),
+          };
 
     const updated = await tx.order.updateMany({
-      where: {
-        id: order.id,
-        status: order.status,
-      },
+      where: updateWhere,
       data: { status },
     });
 
     if (updated.count === 0) {
-      throw new AppError("Order status has already changed", 400);
+      throw new AppError(
+        "Order status or payment state has already changed",
+        409,
+      );
     }
 
     if (status === "CANCELLED") {
-      for (const item of order.items) {
+      for (const item of currentOrder.items) {
         await tx.product.update({
           where: { id: item.productId },
           data: {
@@ -211,7 +317,7 @@ export const updateOrderStatusService = async (
     }
 
     return tx.order.findUnique({
-      where: { id: order.id },
+      where: { id: currentOrder.id },
       include: { items: true },
     });
   });

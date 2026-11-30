@@ -59,6 +59,7 @@ model Order {
   subtotal       Decimal
   discountAmount Decimal  @default(0)
   total     Decimal     @db.Decimal(10, 2)
+  stripeRefundId String? @unique
   stripeSessionId String? @unique
 
   paymentMethod   PaymentMethod
@@ -218,6 +219,8 @@ enum PaymentStatus {
   UNPAID
   PAID
   FAILED
+  REFUND_PENDING
+  REFUNDED
 }
 
 enum DiscountType {

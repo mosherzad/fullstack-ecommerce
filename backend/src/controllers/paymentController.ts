@@ -5,7 +5,6 @@ import {
   createCheckoutSessionService,
 } from "../services/paymentServices.js";
 import AppError from "../utils/appError.js";
-import prisma from "../lib/prisma.js";
 import type Stripe from "stripe";
 import { getStripe } from "../utils/stripe.js";
 
@@ -20,61 +19,14 @@ export const createCheckoutSessionHandler = async (
     throw new AppError("Valid order ID is required", 400);
   }
 
-  const order = await prisma.order.findFirst({
-    where: {
-      id: orderId,
-      userId,
-      status: "PENDING",
-      paymentStatus: "UNPAID",
-      paymentMethod: "STRIPE",
-    },
-    include: {
-      user: {
-        select: {
-          email: true,
-        },
-      },
-    },
-  });
-
-  if (!order) {
-    throw new AppError("Order not found or unavailable", 404);
-  }
-
-  // Avoid creating another session if one is already associated
-  // with this order. We will improve this to retrieve/reuse the
-  // existing session in a later step.
-  if (order.stripeSessionId) {
-    throw new AppError("A checkout session already exists for this order", 409);
-  }
-
   const session = await createCheckoutSessionService({
-    orderId: order.id,
-    total: order.total.toString(),
-    customerEmail: order.user.email,
+    orderId,
+    userId,
   });
-
-  // Save the Stripe session ID only while the order is still eligible.
-  const updated = await prisma.order.updateMany({
-    where: {
-      id: order.id,
-      userId,
-      status: "PENDING",
-      paymentStatus: "UNPAID",
-      stripeSessionId: null,
-    },
-    data: {
-      stripeSessionId: session.sessionId,
-    },
-  });
-
-  if (updated.count === 0) {
-    throw new AppError("Order is no longer available for payment", 409);
-  }
 
   res.status(200).json({
     success: true,
-    message: "Checkout session created successfully",
+    message: "Checkout session retrieved or created successfully",
     data: session,
   });
 };

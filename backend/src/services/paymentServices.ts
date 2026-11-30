@@ -5,8 +5,7 @@ import type Stripe from "stripe";
 
 type CreateCheckoutSessionData = {
   orderId: string;
-  total: string;
-  customerEmail: string;
+  userId: string;
 };
 
 const convertToCents = (total: string): number => {
@@ -27,10 +26,73 @@ const convertToCents = (total: string): number => {
 
 export const createCheckoutSessionService = async ({
   orderId,
-  total,
-  customerEmail,
+  userId,
 }: CreateCheckoutSessionData) => {
-  const stripe = getStripe();
+  const order = await prisma.order.findFirst({
+    where: {
+      id: orderId,
+      userId,
+      status: "PENDING",
+      paymentMethod: "STRIPE",
+      paymentStatus: "UNPAID",
+    },
+    include: {
+      user: {
+        select: {
+          email: true,
+        },
+      },
+    },
+  });
+
+  if (!order) {
+    throw new AppError("Order not found or unavailable", 404);
+  }
+
+  const amountInCents = convertToCents(order.total.toString());
+
+  if (order.stripeSessionId) {
+    const existingSession = await retrieveCheckoutSessionService(
+      order.stripeSessionId,
+    );
+
+    if (
+      existingSession.metadata?.orderId !== order.id ||
+      existingSession.client_reference_id !== order.id
+    ) {
+      throw new AppError("Stripe session does not match the order", 409);
+    }
+
+    if (
+      existingSession.amount_total !== amountInCents ||
+      existingSession.currency !== "usd"
+    ) {
+      throw new AppError("Stripe session amount does not match the order", 409);
+    }
+
+    if (
+      existingSession.status === "open" &&
+      existingSession.payment_status === "unpaid" &&
+      existingSession.url
+    ) {
+      return {
+        sessionId: existingSession.id,
+        checkoutUrl: existingSession.url,
+      };
+    }
+
+    if (existingSession.status === "complete") {
+      throw new AppError("Checkout session is already completed", 409);
+    }
+
+    if (existingSession.status !== "expired") {
+      throw new AppError("Checkout session cannot be reused", 409);
+    }
+
+    if (existingSession.mode !== "payment") {
+      throw new AppError("Invalid Stripe session mode", 409);
+    }
+  }
 
   const clientUrl = process.env.CLIENT_URL?.replace(/\/+$/, "");
 
@@ -38,20 +100,24 @@ export const createCheckoutSessionService = async ({
     throw new AppError("CLIENT_URL is missing", 500);
   }
 
-  const amountInCents = convertToCents(total);
+  const stripe = getStripe();
+
+  const idempotencyKey = `checkout-${order.id}-${
+    order.stripeSessionId ?? "initial"
+  }`;
 
   const session = await stripe.checkout.sessions.create(
     {
       mode: "payment",
-      customer_email: customerEmail,
-      client_reference_id: orderId,
+      customer_email: order.user.email,
+      client_reference_id: order.id,
 
       line_items: [
         {
           price_data: {
             currency: "usd",
             product_data: {
-              name: `Order #${orderId}`,
+              name: `Order #${order.id}`,
             },
             unit_amount: amountInCents,
           },
@@ -60,25 +126,59 @@ export const createCheckoutSessionService = async ({
       ],
 
       metadata: {
-        orderId,
+        orderId: order.id,
       },
 
       payment_intent_data: {
         metadata: {
-          orderId,
+          orderId: order.id,
         },
       },
 
       success_url: `${clientUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${clientUrl}/checkout/cancel?orderId=${orderId}`,
+      cancel_url: `${clientUrl}/checkout/cancel?orderId=${order.id}`,
     },
     {
-      idempotencyKey: `checkout-${orderId}`,
+      idempotencyKey,
     },
   );
 
   if (!session.url) {
     throw new AppError("Stripe Checkout URL was not generated", 500);
+  }
+
+  const updated = await prisma.order.updateMany({
+    where: {
+      id: order.id,
+      userId,
+      status: "PENDING",
+      paymentMethod: "STRIPE",
+      paymentStatus: "UNPAID",
+      stripeSessionId: order.stripeSessionId,
+    },
+    data: {
+      stripeSessionId: session.id,
+    },
+  });
+
+  if (updated.count === 0) {
+    const latestOrder = await prisma.order.findUnique({
+      where: { id: order.id },
+    });
+
+    if (
+      latestOrder?.stripeSessionId === session.id &&
+      latestOrder.status === "PENDING" &&
+      latestOrder.paymentMethod === "STRIPE" &&
+      latestOrder.paymentStatus === "UNPAID"
+    ) {
+      return {
+        sessionId: session.id,
+        checkoutUrl: session.url,
+      };
+    }
+
+    throw new AppError("Order is no longer available for payment", 409);
   }
 
   return {
@@ -122,19 +222,16 @@ export const completeCheckoutSessionService = async (
       throw new AppError("Order not found for Stripe session", 404);
     }
 
-    // Verify the session is the one associated with this order.
     if (order.stripeSessionId !== session.id) {
       throw new AppError("Stripe session does not match the order", 400);
     }
 
-    // Verify the actual amount and currency received from Stripe.
     const expectedAmount = order.total.mul(100).toNumber();
 
     if (session.currency !== "usd" || session.amount_total !== expectedAmount) {
       throw new AppError("Stripe payment amount does not match the order", 400);
     }
 
-    // Only one webhook delivery can perform this transition.
     const updated = await tx.order.updateMany({
       where: {
         id: order.id,
@@ -149,7 +246,6 @@ export const completeCheckoutSessionService = async (
     });
 
     if (updated.count === 0) {
-      // Stripe may deliver the same event more than once.
       const currentOrder = await tx.order.findUnique({
         where: { id: order.id },
       });
@@ -161,18 +257,40 @@ export const completeCheckoutSessionService = async (
         return { processed: false, reason: "Already processed" };
       }
 
-      // A different state may require payment reconciliation.
       return { processed: false, reason: "Order is no longer payable" };
     }
 
-    // Coupon usage is counted only after successful payment.
     if (order.couponId) {
-      await tx.coupon.update({
+      const coupon = await tx.coupon.findUnique({
         where: { id: order.couponId },
-        data: {
-          usedCount: { increment: 1 },
+        select: {
+          isActive: true,
+          usageLimit: true,
         },
       });
+
+      if (!coupon || !coupon.isActive) {
+        throw new AppError("Coupon is no longer available", 409);
+      }
+
+      const couponUpdate = await tx.coupon.updateMany({
+        where: {
+          id: order.couponId,
+          isActive: true,
+          ...(coupon.usageLimit !== null
+            ? { usedCount: { lt: coupon.usageLimit } }
+            : {}),
+        },
+        data: {
+          usedCount: {
+            increment: 1,
+          },
+        },
+      });
+
+      if (couponUpdate.count === 0) {
+        throw new AppError("Coupon usage limit has been reached", 409);
+      }
     }
 
     return { processed: true };
@@ -223,7 +341,6 @@ export const cancelUnpaidStripeOrderService = async (
       return { processed: false, reason: "Order already changed" };
     }
 
-    // Restore reserved stock only after the conditional update succeeds.
     for (const item of order.items) {
       await tx.product.update({
         where: { id: item.productId },

@@ -10,6 +10,7 @@ import {
   sendOrderCancelledEmail,
   sendOrderConfirmationEmail,
   sendOrderDeliveredEmail,
+  sendOrderProcessingEmail,
   sendOrderShippedEmail,
 } from "../services/orderEmailServices.js";
 
@@ -51,7 +52,12 @@ const deleteOrder = catchAsync(async (req: Request, res: Response) => {
 const updateOrderStatus = catchAsync(async (req: Request, res: Response) => {
   const updatedOrder = await updateOrderStatusService(
     req.params.id as string,
-    req.body.status as "PENDING" | "SHIPPED" | "DELIVERED" | "CANCELLED",
+    req.body.status as
+      | "PENDING"
+      | "PROCESSING"
+      | "SHIPPED"
+      | "DELIVERED"
+      | "CANCELLED",
     req.user!.userId,
     req.user!.role === "ADMIN",
   );
@@ -81,6 +87,8 @@ const updateOrderStatus = catchAsync(async (req: Request, res: Response) => {
     try {
       if (updatedOrder.status === "SHIPPED") {
         await sendOrderShippedEmail(orderOwner.email, orderEmailData);
+      } else if (updatedOrder.status === "PROCESSING") {
+        await sendOrderProcessingEmail(orderOwner.email, orderEmailData);
       } else if (updatedOrder.status === "DELIVERED") {
         await sendOrderDeliveredEmail(orderOwner.email, orderEmailData);
       } else if (updatedOrder.status === "CANCELLED") {
