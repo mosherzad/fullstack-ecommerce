@@ -212,7 +212,7 @@ export const completeCheckoutSessionService = async (
     return { processed: false, reason: "Payment is not complete" };
   }
 
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({
       where: { id: orderId },
       include: { items: true },
@@ -232,6 +232,18 @@ export const completeCheckoutSessionService = async (
       throw new AppError("Stripe payment amount does not match the order", 400);
     }
 
+    if (order.paymentStatus === "REFUND_PENDING") {
+      return {
+        processed: false,
+        refundRequired: true,
+        orderId: order.id,
+      };
+    }
+
+    if (order.paymentStatus === "PAID" || order.paymentStatus === "REFUNDED") {
+      return { processed: false, reason: "Already processed" };
+    }
+
     const updated = await tx.order.updateMany({
       where: {
         id: order.id,
@@ -246,18 +258,10 @@ export const completeCheckoutSessionService = async (
     });
 
     if (updated.count === 0) {
-      const currentOrder = await tx.order.findUnique({
-        where: { id: order.id },
-      });
-
-      if (
-        currentOrder?.paymentStatus === "PAID" &&
-        currentOrder.stripeSessionId === session.id
-      ) {
-        return { processed: false, reason: "Already processed" };
-      }
-
-      return { processed: false, reason: "Order is no longer payable" };
+      return {
+        processed: false,
+        reason: "Order is no longer payable",
+      };
     }
 
     if (order.couponId) {
@@ -269,32 +273,46 @@ export const completeCheckoutSessionService = async (
         },
       });
 
-      if (!coupon || !coupon.isActive) {
-        throw new AppError("Coupon is no longer available", 409);
+      let couponAvailable = false;
+
+      if (coupon?.isActive) {
+        const couponUpdate = await tx.coupon.updateMany({
+          where: {
+            id: order.couponId,
+            isActive: true,
+            ...(coupon.usageLimit !== null
+              ? { usedCount: { lt: coupon.usageLimit } }
+              : {}),
+          },
+          data: {
+            usedCount: { increment: 1 },
+          },
+        });
+
+        couponAvailable = couponUpdate.count === 1;
       }
 
-      const couponUpdate = await tx.coupon.updateMany({
-        where: {
-          id: order.couponId,
-          isActive: true,
-          ...(coupon.usageLimit !== null
-            ? { usedCount: { lt: coupon.usageLimit } }
-            : {}),
-        },
-        data: {
-          usedCount: {
-            increment: 1,
+      if (!couponAvailable) {
+        await tx.order.update({
+          where: { id: order.id },
+          data: {
+            status: "CANCELLED",
+            paymentStatus: "REFUND_PENDING",
           },
-        },
-      });
+        });
 
-      if (couponUpdate.count === 0) {
-        throw new AppError("Coupon usage limit has been reached", 409);
+        return {
+          processed: false,
+          refundRequired: true,
+          orderId: order.id,
+        };
       }
     }
 
     return { processed: true };
   });
+
+  return result;
 };
 
 type FailedPaymentReason = "EXPIRED" | "FAILED";
@@ -352,4 +370,150 @@ export const cancelUnpaidStripeOrderService = async (
 
     return { processed: true };
   });
+};
+
+export const refundStripePaymentService = async (
+  session: Stripe.Checkout.Session,
+  orderId: string,
+) => {
+  const paymentIntentId =
+    typeof session.payment_intent === "string"
+      ? session.payment_intent
+      : session.payment_intent?.id;
+
+  if (!paymentIntentId) {
+    throw new AppError("Stripe payment intent not found", 400);
+  }
+
+  const stripe = getStripe();
+
+  // Verify the order is still waiting for a refund.
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: {
+      paymentStatus: true,
+      stripeRefundId: true,
+    },
+  });
+
+  if (!order || order.paymentStatus !== "REFUND_PENDING") {
+    throw new AppError("Order is not awaiting a refund", 409);
+  }
+
+  // Reuse an existing refund instead of creating another one.
+  if (order.stripeRefundId) {
+    const existingRefund = await stripe.refunds.retrieve(order.stripeRefundId);
+
+    if (existingRefund.payment_intent !== paymentIntentId) {
+      throw new AppError("Refund does not match the payment", 409);
+    }
+
+    return existingRefund;
+  }
+
+  const refund = await stripe.refunds.create(
+    {
+      payment_intent: paymentIntentId,
+      metadata: { orderId },
+    },
+    {
+      idempotencyKey: `refund-order-${orderId}`,
+    },
+  );
+
+  // Save the refund ID without changing payment status.
+  const saved = await prisma.order.updateMany({
+    where: {
+      id: orderId,
+      paymentStatus: "REFUND_PENDING",
+      stripeRefundId: null,
+    },
+    data: {
+      stripeRefundId: refund.id,
+    },
+  });
+
+  if (saved.count === 0) {
+    const latestOrder = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: {
+        stripeRefundId: true,
+        paymentStatus: true,
+      },
+    });
+
+    if (
+      latestOrder?.stripeRefundId !== refund.id &&
+      latestOrder?.paymentStatus !== "REFUNDED"
+    ) {
+      throw new AppError("Could not save Stripe refund ID", 409);
+    }
+  }
+
+  return refund;
+};
+
+export const completeStripeRefundService = async (refund: Stripe.Refund) => {
+  const orderId = refund.metadata?.orderId;
+
+  if (!orderId) {
+    throw new AppError("Refund has no order ID", 400);
+  }
+
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: {
+      stripeRefundId: true,
+      paymentStatus: true,
+    },
+  });
+
+  if (!order) {
+    throw new AppError("Order not found for refund", 404);
+  }
+
+  // Ignore duplicate events after finalization.
+  if (
+    order.stripeRefundId === refund.id &&
+    (order.paymentStatus === "REFUNDED" ||
+      order.paymentStatus === "REFUND_FAILED")
+  ) {
+    return {
+      processed: false,
+      reason: "Refund already finalized",
+    };
+  }
+
+  if (order.stripeRefundId !== refund.id) {
+    throw new AppError("Refund does not match the order", 409);
+  }
+
+  let paymentStatus: "REFUNDED" | "REFUND_FAILED";
+
+  if (refund.status === "succeeded") {
+    paymentStatus = "REFUNDED";
+  } else if (refund.status === "failed" || refund.status === "canceled") {
+    paymentStatus = "REFUND_FAILED";
+  } else {
+    return {
+      processed: false,
+      reason: `Refund is not finalized: ${refund.status}`,
+    };
+  }
+
+  const updated = await prisma.order.updateMany({
+    where: {
+      id: orderId,
+      stripeRefundId: refund.id,
+      paymentStatus: "REFUND_PENDING",
+    },
+    data: {
+      paymentStatus,
+    },
+  });
+
+  return {
+    processed: updated.count === 1,
+    paymentStatus,
+  };
 };

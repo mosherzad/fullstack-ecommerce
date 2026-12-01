@@ -2,8 +2,11 @@ import type { Request, Response } from "express";
 import {
   cancelUnpaidStripeOrderService,
   completeCheckoutSessionService,
+  completeStripeRefundService,
   createCheckoutSessionService,
+  refundStripePaymentService,
 } from "../services/paymentServices.js";
+
 import AppError from "../utils/appError.js";
 import type Stripe from "stripe";
 import { getStripe } from "../utils/stripe.js";
@@ -52,20 +55,16 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
   }
 
   switch (event.type) {
-    case "checkout.session.completed": {
-      const session = event.data.object as Stripe.Checkout.Session;
-
-      if (session.payment_status === "paid") {
-        await completeCheckoutSessionService(session);
-      }
-
-      break;
-    }
-
+    case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded": {
       const session = event.data.object as Stripe.Checkout.Session;
 
-      await completeCheckoutSessionService(session);
+      const result = await completeCheckoutSessionService(session);
+
+      if (result.refundRequired === true) {
+        await refundStripePaymentService(session, result.orderId);
+      }
+
       break;
     }
 
@@ -80,6 +79,14 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
       const session = event.data.object as Stripe.Checkout.Session;
 
       await cancelUnpaidStripeOrderService(session, "FAILED");
+      break;
+    }
+
+    case "refund.updated":
+    case "refund.failed": {
+      const refund = event.data.object as Stripe.Refund;
+
+      await completeStripeRefundService(refund);
       break;
     }
 
