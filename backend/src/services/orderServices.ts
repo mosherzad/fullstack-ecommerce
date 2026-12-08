@@ -4,6 +4,7 @@ import AppError from "../utils/appError.js";
 import { validateCouponService } from "./validateCouponServices.js";
 import {
   expireCheckoutSessionService,
+  findCheckoutSessionForOrderService,
   retrieveCheckoutSessionService,
 } from "./paymentServices.js";
 type CheckoutData = {
@@ -205,44 +206,45 @@ export const updateOrderStatusService = async (
       throw new AppError("Only unpaid Stripe orders can be cancelled", 400);
     }
 
-    if (!order.stripeSessionId) {
-      throw new AppError("Stripe Checkout Session not found", 409);
-    }
+    let session = order.stripeSessionId
+      ? await retrieveCheckoutSessionService(order.stripeSessionId)
+      : await findCheckoutSessionForOrderService(order.id);
 
-    stripeSessionId = order.stripeSessionId;
-
-    const session = await retrieveCheckoutSessionService(stripeSessionId);
-
-    if (session.metadata?.orderId !== order.id) {
-      throw new AppError("Stripe session does not match the order", 400);
-    }
-
-    if (session.payment_status === "paid") {
-      throw new AppError("This order has already been paid", 400);
-    }
-
-    if (session.status === "complete") {
-      throw new AppError(
-        "Checkout is completed. Payment must be resolved first.",
-        409,
-      );
-    }
-
-    let finalSession = session;
-
-    if (session.status === "open") {
-      try {
-        finalSession = await expireCheckoutSessionService(stripeSessionId);
-      } catch {
-        finalSession = await retrieveCheckoutSessionService(stripeSessionId);
+    if (session) {
+      stripeSessionId = session.id;
+      const expectedAmount = order.total.mul(100).toNumber();
+      if (
+        session.metadata?.orderId !== order.id ||
+        session.client_reference_id !== order.id ||
+        session.mode !== "payment" ||
+        session.amount_total !== expectedAmount ||
+        session.currency !== "usd"
+      ) {
+        throw new AppError("Stripe session does not match the order", 400);
       }
-    }
 
-    if (
-      finalSession.status !== "expired" ||
-      finalSession.payment_status !== "unpaid"
-    ) {
-      throw new AppError("Checkout Session could not be safely expired", 409);
+      if (session.payment_status === "paid") {
+        throw new AppError("This order has already been paid", 400);
+      }
+      if (session.status === "complete") {
+        throw new AppError(
+          "Checkout is completed. Payment must be resolved first.",
+          409,
+        );
+      }
+
+      if (session.status === "open") {
+        try {
+          session = await expireCheckoutSessionService(session.id);
+        } catch {
+          // Re-read after an expire error: Stripe may have completed payment concurrently.
+          session = await retrieveCheckoutSessionService(session.id);
+        }
+      }
+
+      if (session.status !== "expired" || session.payment_status !== "unpaid") {
+        throw new AppError("Checkout Session could not be safely expired", 409);
+      }
     }
   }
 
@@ -268,7 +270,10 @@ export const updateOrderStatusService = async (
         throw new AppError("Order payment state has changed", 409);
       }
 
-      if (stripeSessionId && currentOrder.stripeSessionId !== stripeSessionId) {
+      if (
+        currentOrder.paymentMethod === "STRIPE" &&
+        currentOrder.stripeSessionId !== order.stripeSessionId
+      ) {
         throw new AppError("Stripe session has changed", 409);
       }
     }
@@ -280,9 +285,11 @@ export const updateOrderStatusService = async (
             status: "PENDING" as const,
             paymentMethod: currentOrder.paymentMethod,
             ...(currentOrder.paymentMethod === "STRIPE"
+              ? { stripeSessionId: order.stripeSessionId }
+              : {}),
+            ...(currentOrder.paymentMethod === "STRIPE"
               ? { paymentStatus: "UNPAID" as const }
               : {}),
-            ...(stripeSessionId ? { stripeSessionId } : {}),
           }
         : {
             id: currentOrder.id,
@@ -295,7 +302,12 @@ export const updateOrderStatusService = async (
 
     const updated = await tx.order.updateMany({
       where: updateWhere,
-      data: { status },
+      data: {
+        status,
+        ...(status === "CANCELLED" && currentOrder.paymentMethod === "STRIPE"
+          ? { stripeSessionId }
+          : {}),
+      },
     });
 
     if (updated.count === 0) {

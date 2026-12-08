@@ -67,6 +67,8 @@ model Order {
   status    OrderStatus @default(PENDING)
 
   items     OrderItem[]
+  refundOperation RefundOperation?
+  stripeWebhookEvents StripeWebhookEvent[]
 
   shippingAddress Json
 
@@ -76,6 +78,52 @@ model Order {
   user   User @relation(fields: [userId], references: [id])
   coupon Coupon? @relation(fields: [couponId], references: [id])
 
+}
+
+model RefundOperation {
+  id                    String                @id @default(cuid())
+  orderId               String                @unique
+  stripePaymentIntentId String
+  stripeRefundId        String?               @unique
+  idempotencyKey        String                @unique
+  status                RefundOperationStatus @default(REQUESTED)
+  leaseToken            String?
+  leaseUntil            DateTime?
+  attemptStartedAt      DateTime?
+  attemptCount          Int                   @default(0)
+  lastError             String?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+}
+
+model StripeWebhookEvent {
+  id                String                   @id @default(cuid())
+  stripeEventId     String                   @unique
+  eventType         String
+  orderId           String?
+  order             Order?                   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  checkoutSessionId String?
+  paymentIntentId   String?
+  refundId          String?
+  payload           Json?
+  status            StripeWebhookEventStatus @default(RECEIVED)
+  attemptCount      Int                      @default(0)
+  lastError         String?                  @db.Text
+  receivedAt        DateTime                 @default(now())
+  lastAttemptedAt   DateTime?
+  processedAt       DateTime?
+  leaseToken        String?
+  leaseUntil        DateTime?
+  nextAttemptAt     DateTime?
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@index([status, leaseUntil])
+  @@index([orderId, receivedAt])
+  @@index([eventType, receivedAt])
 }
 
 model OrderItem {
@@ -223,6 +271,23 @@ enum PaymentStatus {
   REFUNDED
   REFUND_FAILED
 
+}
+
+enum RefundOperationStatus {
+  REQUESTED
+  IN_FLIGHT
+  UNKNOWN
+  RECONCILIATION_REQUIRED
+  SUCCEEDED
+  FAILED
+}
+
+enum StripeWebhookEventStatus {
+  RECEIVED
+  PROCESSING
+  PROCESSED
+  FAILED
+  DEAD_LETTER
 }
 
 enum DiscountType {

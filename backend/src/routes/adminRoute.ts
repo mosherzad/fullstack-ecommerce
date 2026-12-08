@@ -35,6 +35,7 @@ import {
 } from "../controllers/admin/categoryController.js";
 import { getAllOrders } from "../controllers/admin/orderController.js";
 import { getAllReviews } from "../controllers/admin/reviewController.js";
+import { replayStripeWebhookEventHandler } from "../controllers/admin/stripeWebhookEventController.js";
 
 const router = express.Router();
 
@@ -69,4 +70,7 @@ router
 router.route("/orders").get(validateQuery(getAllOrdersSchema), getAllOrders);
 
 router.route("/reviews").get(getAllReviews);
+router
+  .route("/stripe-webhook-events/:stripeEventId/replay")
+  .post(replayStripeWebhookEventHandler);
 export default router;

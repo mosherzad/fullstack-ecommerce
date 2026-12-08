@@ -1,11 +1,6 @@
 import type { Request, Response } from "express";
-import {
-  cancelUnpaidStripeOrderService,
-  completeCheckoutSessionService,
-  completeStripeRefundService,
-  createCheckoutSessionService,
-  refundStripePaymentService,
-} from "../services/paymentServices.js";
+import { createCheckoutSessionService } from "../services/paymentServices.js";
+import { persistAndProcessStripeWebhookEvent } from "../services/stripeWebhookEventServices.js";
 
 import AppError from "../utils/appError.js";
 import type Stripe from "stripe";
@@ -54,45 +49,7 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
     throw new AppError("Invalid Stripe webhook signature", 400);
   }
 
-  switch (event.type) {
-    case "checkout.session.completed":
-    case "checkout.session.async_payment_succeeded": {
-      const session = event.data.object as Stripe.Checkout.Session;
-
-      const result = await completeCheckoutSessionService(session);
-
-      if (result.refundRequired === true) {
-        await refundStripePaymentService(session, result.orderId);
-      }
-
-      break;
-    }
-
-    case "checkout.session.expired": {
-      const session = event.data.object as Stripe.Checkout.Session;
-
-      await cancelUnpaidStripeOrderService(session, "EXPIRED");
-      break;
-    }
-
-    case "checkout.session.async_payment_failed": {
-      const session = event.data.object as Stripe.Checkout.Session;
-
-      await cancelUnpaidStripeOrderService(session, "FAILED");
-      break;
-    }
-
-    case "refund.updated":
-    case "refund.failed": {
-      const refund = event.data.object as Stripe.Refund;
-
-      await completeStripeRefundService(refund);
-      break;
-    }
-
-    default:
-      break;
-  }
+  await persistAndProcessStripeWebhookEvent(event);
 
   res.status(200).json({ received: true });
 };
