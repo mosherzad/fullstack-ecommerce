@@ -496,7 +496,7 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      <Pagination className="mt-10 mb-5">
+      <Pagination className="my-10">
         <PaginationContent>
           <PaginationItem>
             <PaginationPrevious
