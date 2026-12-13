@@ -13,6 +13,16 @@ import {
   PackageSearch,
 } from "lucide-react";
 
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+  PaginationEllipsis,
+} from "@/components/ui/pagination";
+
 const categories = [
   "أجهزة التشخيص",
   "أدوات الفحص السريري",
@@ -139,6 +149,9 @@ export default function ProductsPage() {
   const [sortBy, setSortBy] = useState<SortOption>("popular");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const productsPerPage = 4;
+
   const filteredProducts = useMemo(() => {
     const result = products.filter((product) => {
       const matchesSearch =
@@ -177,6 +190,15 @@ export default function ProductsPage() {
 
     return result;
   }, [search, selectedCategories, maxPrice, inStockOnly, sortBy]);
+
+  const totalPages = Math.ceil(filteredProducts.length / productsPerPage);
+
+  const startIndex = (currentPage - 1) * productsPerPage;
+
+  const currentProducts = filteredProducts.slice(
+    startIndex,
+    startIndex + productsPerPage,
+  );
 
   function toggleCategory(category: string) {
     setSelectedCategories((current) =>
@@ -360,7 +382,7 @@ export default function ProductsPage() {
               <p className="text-sm text-text-secondary">
                 عرض{" "}
                 <span className="font-bold text-primary">
-                  {filteredProducts.length}
+                  {currentProducts.length}
                 </span>{" "}
                 منتجات
               </p>
@@ -473,6 +495,45 @@ export default function ProductsPage() {
           </section>
         </div>
       </div>
+
+      <Pagination className="mt-10 mb-5">
+        <PaginationContent>
+          <PaginationItem>
+            <PaginationPrevious
+              href="#"
+              onClick={(e) => {
+                e.preventDefault();
+                setCurrentPage((prev) => Math.max(prev - 1, 1));
+              }}
+            />
+          </PaginationItem>
+
+          {Array.from({ length: totalPages }, (_, index) => (
+            <PaginationItem key={index}>
+              <PaginationLink
+                href="#"
+                isActive={currentPage === index + 1}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setCurrentPage(index + 1);
+                }}
+              >
+                {index + 1}
+              </PaginationLink>
+            </PaginationItem>
+          ))}
+
+          <PaginationItem>
+            <PaginationNext
+              href="#"
+              onClick={(e) => {
+                e.preventDefault();
+                setCurrentPage((prev) => Math.min(prev + 1, totalPages));
+              }}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
     </main>
   );
 }

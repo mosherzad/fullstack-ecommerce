@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Cairo, IBM_Plex_Sans_Arabic, Geist } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
+import { DirectionProvider } from "@/components/ui/direction";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -38,7 +39,7 @@ export default function RootLayout({
       <body
         className={`${cairo.variable} ${ibmPlex.variable} font-body antialiased`}
       >
-        {children}
+        <DirectionProvider direction="rtl">{children}</DirectionProvider>
       </body>
     </html>
   );

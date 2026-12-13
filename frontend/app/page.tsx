@@ -1,4 +1,4 @@
-import FeaturedCategories from "@/components/home/featured-category";
+import FeaturedCategories from "@/components/home/featured-categories";
 import HeroSection from "@/components/home/hero-section";
 import PopularProducts from "@/components/home/popular-products";
 import StoreLocation from "@/components/home/store-location";
