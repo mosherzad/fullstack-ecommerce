@@ -3,7 +3,7 @@ import { Cairo, IBM_Plex_Sans_Arabic, Geist } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 const cairo = Cairo({
   subsets: ["arabic", "latin"],
@@ -21,11 +21,11 @@ const ibmPlex = IBM_Plex_Sans_Arabic({
 
 export const metadata: Metadata = {
   title: {
-    default: "شِفاء ميديكال | متجر المستلزمات والأجهزة الطبية",
-    template: "%s | شِفاء ميديكال",
+    default: " ZE Brand | متجر المستلزمات والأجهزة الطبية",
+    template: "%s |  ZE Brand",
   },
   description:
-    "متجر شِفاء ميديكال للمستلزمات والأجهزة الطبية. اكتشف مجموعة متنوعة من المنتجات الطبية.",
+    "متجر ZE Brand  للمستلزمات والأجهزة الطبية. اكتشف مجموعة متنوعة من المنتجات الطبية.",
 };
 
 export default function RootLayout({

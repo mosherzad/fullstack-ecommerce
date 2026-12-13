@@ -15,6 +15,26 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "statics.docmorris.de",
+      },
+      {
+        protocol: "https",
+        hostname: "img.pikbest.com",
+      },
+      {
+        protocol: "https",
+        hostname: "image.made-in-china.com",
+      },
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+      },
+    ],
+  },
 };
 
 export default nextConfig;

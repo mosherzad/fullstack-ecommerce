@@ -1,5 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
+import { Globe } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
 const navLinks = [
   { label: "الرئيسية", href: "/" },
   { label: "المنتجات", href: "/products" },
@@ -83,37 +90,24 @@ export default function SiteHeader() {
             </form>
           </details>
 
-          <div className="relative">
-            <button
-              type="button"
-              aria-label="تغيير اللغة"
-              className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium text-primary transition-colors hover:bg-surface-container"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                className="h-5 w-5"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20" />
-              </svg>
-
-              <span>العربية</span>
-
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                className="h-4 w-4"
-                aria-hidden="true"
-              >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </button>
+          <div>
+            <DropdownMenu>
+              <DropdownMenuTrigger>
+                <Globe className="text-2xl cursor-pointer" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="min-w-32 rounded-xl border border-border bg-white p-1 shadow-lg">
+                <DropdownMenuItem>
+                  <Link href={"/"} locale="ckb">
+                    كوردى
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <Link href={"/"} locale="ar">
+                    العربية
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           <Link
@@ -133,7 +127,6 @@ export default function SiteHeader() {
               <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
             </svg>
           </Link>
-
           <Link
             href="/cart"
             aria-label="سلة التسوق"
