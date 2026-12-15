@@ -31,11 +31,7 @@ export default function MobileAdminSidebar() {
         }
       />
 
-      <SheetContent
-        dir={dir}
-        side={dir === "rtl" ? "left" : "right"}
-        className="min-w-full p-0 "
-      >
+      <SheetContent dir={dir} side={"left"} className="min-w-full p-0 ">
         <SheetHeader className="sr-only">
           <SheetTitle>القائمة الرئيسية</SheetTitle>
         </SheetHeader>
