@@ -20,7 +20,7 @@ export const initialProducts: Product[] = [
     price: 285,
     stock: 24,
     status: "available",
-    image: "/images/products/bp-monitor.png",
+    image: "https://images.unsplash.com/photo-1615486511484-92e172cc4fe0",
   },
   {
     id: 2,
@@ -30,7 +30,7 @@ export const initialProducts: Product[] = [
     price: 490,
     stock: 18,
     status: "available",
-    image: "/images/products/stethoscope.png",
+    image: "https://images.unsplash.com/photo-1584982751601-97dcc096659c",
   },
   {
     id: 3,
@@ -40,6 +40,6 @@ export const initialProducts: Product[] = [
     price: 165,
     stock: 4,
     status: "low",
-    image: "/images/products/thermometer.png",
+    image: "https://images.unsplash.com/photo-1583947215259-38e31be8751f",
   },
 ];

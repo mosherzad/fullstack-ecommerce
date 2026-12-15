@@ -1,9 +1,9 @@
-import AdminHeader from "@/components/admin/admin-header";
+import AdminHeader from "@/components/admin/overview/admin-header";
 
-import StatsCards from "@/components/admin/stats-cards";
-import SalesChart from "@/components/admin/sales-chart";
-import CategoryBreakdown from "@/components/admin/category-breakdown";
-import RecentOrders from "@/components/admin/recent-orders";
+import StatsCards from "@/components/admin/overview/stats-cards";
+import SalesChart from "@/components/admin/overview/sales-chart";
+import CategoryBreakdown from "@/components/admin/overview/category-breakdown";
+import RecentOrders from "@/components/admin/overview/recent-orders";
 
 export default function AdminDashboard() {
   return (

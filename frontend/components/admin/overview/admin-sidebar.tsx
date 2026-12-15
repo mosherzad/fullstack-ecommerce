@@ -21,28 +21,28 @@ const navigationItems = [
   },
   {
     label: "إدارة المنتجات",
-    href: "/admin/products",
+    href: "/admin/products-management",
     icon: Package,
   },
   {
     label: "إدارة التصنيفات",
-    href: "/admin/categories",
+    href: "/admin/categories-management",
     icon: Tags,
   },
   {
     label: "إدارة الطلبات",
-    href: "/admin/orders",
+    href: "/admin/orders-management",
     icon: ShoppingBag,
     badge: 12,
   },
   {
     label: "إدارة العملاء",
-    href: "/admin/users",
+    href: "/admin/users-management",
     icon: Users,
   },
   {
     label: "إدارة الكوبونات",
-    href: "/admin/coupons",
+    href: "/admin/coupons-management",
     icon: Ticket,
   },
   {

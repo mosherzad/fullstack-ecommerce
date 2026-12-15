@@ -1,4 +1,4 @@
-import AdminSidebar from "@/components/admin/admin-sidebar";
+import AdminSidebar from "@/components/admin/overview/admin-sidebar";
 
 export default function AdminLayout({
   children,
@@ -11,7 +11,7 @@ export default function AdminLayout({
         <AdminSidebar />
       </div>
 
-      <main className="min-w-0 flex-1 bg-slate-50 p-4 sm:p-6 lg:p-8">
+      <main className="min-w-0 flex-1 bg-slate-50  sm:p-6 lg:p-8">
         {children}
       </main>
     </div>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 
-import MobileAdminSidebar from "@/components/admin/mobile-admin-sidebar";
+import MobileAdminSidebar from "@/components/admin/overview/mobile-admin-sidebar";
 
 type ProductsPageHeaderProps = {
   locale: string;
