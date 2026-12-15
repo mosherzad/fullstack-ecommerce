@@ -22,13 +22,13 @@ export default function ProductsFilters({
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white p-4">
       <div className="relative min-w-60 flex-1">
-        <Search className="absolute right-3 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
+        <Search className="absolute right-0 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
 
         <input
           type="search"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="ابحث باسم المنتج أو رمز SKU..."
+          placeholder="ابحث باسم المنتج"
           className="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 pe-10 ps-4 text-sm outline-none transition focus:border-secondary"
         />
       </div>
