@@ -21,11 +21,11 @@ export default function CouponsPageHeader({ locale }: CouponsPageHeaderProps) {
       </div>
 
       <Link
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-secondary px-4 text-sm font-medium text-white transition hover:opacity-90"
+        className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-secondary px-3 text-sm font-medium text-white transition hover:opacity-90"
         href={`/${locale}/admin/coupons/new`}
       >
         <Plus className="size-5" />
-        إنشاء كوبون جديد
+        إنشاء كوبون
       </Link>
     </header>
   );

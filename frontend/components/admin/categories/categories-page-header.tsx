@@ -23,11 +23,11 @@ export default function CategoriesPageHeader({
       </div>
 
       <Link
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-secondary px-4 text-sm font-medium text-white transition hover:opacity-90"
+        className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-secondary px-3 text-sm font-medium text-white transition hover:opacity-90"
         href={`/${locale}/admin/categories/new`}
       >
         <Plus className="size-5" />
-        إضافة تصنيف جديد
+        إضافة تصنيف
       </Link>
     </header>
   );

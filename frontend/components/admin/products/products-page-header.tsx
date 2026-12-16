@@ -24,10 +24,10 @@ export default function ProductsPageHeader({
 
       <Link
         href={`/${locale}/admin/products/new`}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-secondary px-4 text-sm font-medium text-white transition hover:opacity-90"
+        className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-secondary px-3 text-sm font-medium text-white transition hover:opacity-90"
       >
         <Plus size={18} />
-        إضافة منتج جديد
+        إضافة منتج{" "}
       </Link>
     </header>
   );
