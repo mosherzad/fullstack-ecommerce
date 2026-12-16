@@ -83,19 +83,17 @@ export default function CouponsTable({
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-2">
                     <Button
+                      nativeButton={false}
                       render={
                         <Link
-                          href={`/${locale}/admin/coupons/${coupon.id}/edit`}
+                          href={`/${locale}/admin/coupons-management/${coupon.id}/edit`}
                         />
                       }
                       variant="ghost"
                       size="sm"
                       className="gap-1 text-secondary hover:text-secondary"
                     >
-                      <Link href={`/${locale}/admin/coupons/${coupon.id}/edit`}>
-                        <Pencil className="size-4" />
-                        تعديل
-                      </Link>
+                      <Pencil className="size-4" />
                     </Button>
 
                     <Button
@@ -106,7 +104,6 @@ export default function CouponsTable({
                       onClick={() => onDelete(coupon.id)}
                     >
                       <Trash2 className="size-4" />
-                      حذف
                     </Button>
                   </div>
                 </td>

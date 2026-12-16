@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import MobileAdminSidebar from "@/components/admin/overview/mobile-admin-sidebar";
 
 type CouponsPageHeaderProps = {
@@ -21,12 +20,13 @@ export default function CouponsPageHeader({ locale }: CouponsPageHeaderProps) {
         </h1>
       </div>
 
-      <Button className="min-h-11 gap-2 bg-secondary text-white hover:bg-secondary/90">
-        <Link href={`/${locale}/admin/coupons/new`}>
-          <Plus className="size-5" />
-          إنشاء كوبون جديد
-        </Link>
-      </Button>
+      <Link
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-secondary px-4 text-sm font-medium text-white transition hover:opacity-90"
+        href={`/${locale}/admin/coupons/new`}
+      >
+        <Plus className="size-5" />
+        إنشاء كوبون جديد
+      </Link>
     </header>
   );
 }
