@@ -61,7 +61,7 @@ export default function OrderDetailsHeader({
           type="button"
           onClick={onCancel}
           disabled={status === "CANCELLED" || status === "DELIVERED"}
-          className="h-9 rounded-md border border-destructive px-3 text-sm font-medium text-destructive hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-9 bg-red-600 rounded-md border border-destructive px-3 text-sm font-medium text-white hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50"
         >
           إلغاء الطلب
         </button>
