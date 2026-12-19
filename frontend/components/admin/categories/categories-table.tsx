@@ -13,7 +13,6 @@ type CategoriesTableProps = {
 
 export default function CategoriesTable({
   categories,
-  locale,
   onDelete,
 }: CategoriesTableProps) {
   return (
@@ -77,7 +76,7 @@ export default function CategoriesTable({
                       className="gap-1 text-secondary hover:text-secondary"
                     >
                       <Link
-                        href={`/${locale}/admin/categories/${category.id}/edit`}
+                        href={`/admin/categories-management/${category.id}/update`}
                       >
                         <Pencil className="size-4" />
                       </Link>
