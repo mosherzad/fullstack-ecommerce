@@ -10,11 +10,7 @@ type CouponsTableProps = {
   onDelete: (id: number) => void;
 };
 
-export default function CouponsTable({
-  coupons,
-  locale,
-  onDelete,
-}: CouponsTableProps) {
+export default function CouponsTable({ coupons, onDelete }: CouponsTableProps) {
   return (
     <div className="w-full overflow-x-auto rounded-xl border border-border bg-white">
       <table className="w-full min-w-225 border-collapse text-right">
@@ -86,9 +82,12 @@ export default function CouponsTable({
                       nativeButton={false}
                       render={
                         <Link
-                          href={`/${locale}/admin/coupons-management/${coupon.id}/edit`}
+                          href={`/admin/coupons-management/${coupon.code}/update`}
                         />
                       }
+                      onClick={() => {
+                        console.log(coupon);
+                      }}
                       variant="ghost"
                       size="sm"
                       className="gap-1 text-secondary hover:text-secondary"

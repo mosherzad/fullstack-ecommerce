@@ -35,7 +35,7 @@ export default function AddCouponForm() {
             id="code"
             name="code"
             placeholder="مثال: MED2026"
-            className="font-mono uppercase"
+            className="font-mono uppercase focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
             required
           />
         </div>
@@ -62,6 +62,7 @@ export default function AddCouponForm() {
             placeholder="15"
             min="1"
             required
+            className="focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
           />
         </div>
 
@@ -73,12 +74,19 @@ export default function AddCouponForm() {
             type="number"
             placeholder="250000"
             min="0"
+            className="focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
           />
         </div>
 
         <div className="flex flex-col gap-2">
           <Label htmlFor="expiresAt">تاريخ الانتهاء</Label>
-          <Input id="expiresAt" name="expiresAt" type="date" required />
+          <Input
+            id="expiresAt"
+            name="expiresAt"
+            type="date"
+            required
+            className="focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
+          />
         </div>
 
         <div className="flex flex-col gap-2">
@@ -90,6 +98,7 @@ export default function AddCouponForm() {
             placeholder="200"
             min="1"
             required
+            className="focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
           />
         </div>
       </div>
@@ -103,7 +112,9 @@ export default function AddCouponForm() {
           إلغاء
         </Button>
 
-        <Button type="submit">إنشاء وتفعيل الكوبون</Button>
+        <Button type="submit" className="bg-secondary">
+          إنشاء وتفعيل الكوبون
+        </Button>
       </div>
     </form>
   );
