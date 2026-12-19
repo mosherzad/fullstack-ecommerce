@@ -7,6 +7,7 @@ export type Coupon = {
   type: CouponType;
   value: number;
   expiresAt: string;
+  minOrderAmount?: number;
   usageCount: number;
   usageLimit: number;
   status: CouponStatus;
