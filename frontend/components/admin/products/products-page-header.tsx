@@ -7,9 +7,7 @@ type ProductsPageHeaderProps = {
   locale: string;
 };
 
-export default function ProductsPageHeader({
-  locale,
-}: ProductsPageHeaderProps) {
+export default function ProductsPageHeader({}: ProductsPageHeaderProps) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-5 py-5 sm:px-8">
       <div className="flex items-center gap-3">
@@ -23,7 +21,7 @@ export default function ProductsPageHeader({
       </div>
 
       <Link
-        href={`/${locale}/admin/products/new`}
+        href={`/admin/products-management/new`}
         className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-secondary px-3 text-sm font-medium text-white transition hover:opacity-90"
       >
         <Plus size={18} />

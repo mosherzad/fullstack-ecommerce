@@ -35,7 +35,7 @@ export default function AddCouponForm() {
             id="code"
             name="code"
             placeholder="مثال: MED2026"
-            className="font-mono uppercase focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
+            className="rounded-sm border border-gray-400 font-mono uppercase focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
             required
           />
         </div>
@@ -46,7 +46,7 @@ export default function AddCouponForm() {
             id="type"
             name="type"
             defaultValue="PERCENTAGE"
-            className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+            className="rounded-sm border border-gray-400 h-9 w-full bg-transparent px-3 text-sm"
           >
             <option value="PERCENTAGE">نسبة مئوية (%)</option>
             <option value="FIXED">مبلغ ثابت (د.ع)</option>
@@ -62,7 +62,7 @@ export default function AddCouponForm() {
             placeholder="15"
             min="1"
             required
-            className="focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
+            className="rounded-sm border border-gray-400 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
           />
         </div>
 
@@ -74,7 +74,7 @@ export default function AddCouponForm() {
             type="number"
             placeholder="250000"
             min="0"
-            className="focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
+            className="rounded-sm border border-gray-400 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
           />
         </div>
 
@@ -85,7 +85,7 @@ export default function AddCouponForm() {
             name="expiresAt"
             type="date"
             required
-            className="focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
+            className="rounded-sm border border-gray-400 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
           />
         </div>
 
@@ -98,7 +98,7 @@ export default function AddCouponForm() {
             placeholder="200"
             min="1"
             required
-            className="focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
+            className="rounded-sm border border-gray-400 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
           />
         </div>
       </div>

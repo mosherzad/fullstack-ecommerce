@@ -5,6 +5,7 @@ export type Product = {
   name: string;
   sku: string;
   category: string;
+  description?: string;
   price: number;
   stock: number;
   status: ProductStatus;

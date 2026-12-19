@@ -27,7 +27,6 @@ const statusStyles = {
 
 export default function ProductsTable({
   products,
-  locale,
   onDelete,
 }: ProductsTableProps) {
   return (
@@ -104,7 +103,7 @@ export default function ProductsTable({
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-3">
                       <Link
-                        href={`/${locale}/admin/products/${product.id}/edit`}
+                        href={`/admin/products-management/${product.id}/update`}
                         aria-label={`تعديل ${product.name}`}
                         className="text-secondary transition hover:opacity-70"
                       >
