@@ -16,6 +16,7 @@ export default function ShippingAddressForm() {
             id="fullName"
             name="fullName"
             placeholder="أدخل الاسم الكامل"
+            className="rounded-sm border border-gray-400  focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
             required
           />
         </div>
@@ -28,6 +29,7 @@ export default function ShippingAddressForm() {
             name="phone"
             type="tel"
             placeholder="07XXXXXXXXX"
+            className="rounded-sm border border-gray-400  focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
             required
           />
         </div>
@@ -40,7 +42,7 @@ export default function ShippingAddressForm() {
             name="city"
             required
             defaultValue=""
-            className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+            className=" h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
           >
             <option value="" disabled>
               اختر المحافظة
@@ -61,6 +63,7 @@ export default function ShippingAddressForm() {
             id="address"
             name="address"
             placeholder="الحي، الشارع، أقرب نقطة دالة"
+            className="rounded-sm border border-gray-400  focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-input"
             required
           />
         </div>

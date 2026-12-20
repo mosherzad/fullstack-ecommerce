@@ -69,7 +69,7 @@ export default function CheckoutSummary({
       <Button
         type="submit"
         form="checkout-form"
-        className="w-full"
+        className="w-full bg-secondary"
         disabled={items.length === 0}
       >
         <ShieldCheck className="size-5" />

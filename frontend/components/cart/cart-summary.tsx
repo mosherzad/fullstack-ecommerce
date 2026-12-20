@@ -64,7 +64,7 @@ export default function CartSummary({
       </div>
 
       <Button
-        className="w-full"
+        className="w-full bg-secondary"
         nativeButton={false}
         render={<Link href="/checkout" />}
         disabled={subtotal === 0}

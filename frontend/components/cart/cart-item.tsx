@@ -15,7 +15,7 @@ export default function CartItem({
   onRemove,
 }: CartItemProps) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-md border border-border bg-background p-4 sm:flex-row">
+    <div className="flex flex-col items-center gap-4 rounded-md border border-border bg-background p-4 sm:flex-row hover:scale-102 duration-300 transition-all hover:border hover:border-secondary">
       <Image
         src={item.image}
         alt={item.name}
