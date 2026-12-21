@@ -35,7 +35,7 @@ export default function ShippingMethodSelector({
           const isSelected = selectedMethod === method.value;
 
           return (
-            <div
+            <label
               key={method.value}
               className={`flex cursor-pointer items-center justify-between gap-3 rounded-md border-2 p-4 transition-colors ${
                 isSelected ? "border-secondary bg-secondary/5" : "border-border"
@@ -61,7 +61,7 @@ export default function ShippingMethodSelector({
               </span>
 
               <Icon className="size-5 shrink-0 text-primary" />
-            </div>
+            </label>
           );
         })}
       </div>

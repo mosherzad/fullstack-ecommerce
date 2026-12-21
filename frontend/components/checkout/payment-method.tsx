@@ -47,10 +47,11 @@ export default function PaymentMethodSelector({
                   name="paymentMethod"
                   value={method.value}
                   checked={isSelected}
-                  onChange={() => onChange(method.value)}
+                  onChange={() => {
+                    onChange(method.value);
+                  }}
                   className="accent-secondary"
                 />
-
                 <span className="flex flex-col gap-1">
                   <span className="font-medium">{method.title}</span>
 

@@ -21,7 +21,7 @@ export default function CartItem({
         alt={item.name}
         width={156}
         height={166}
-        className="size-24 shrink-0 rounded bg-muted object-cover"
+        className="h-52 w-full shrink-0 rounded-md bg-muted object-cover sm:size-32"
       />
 
       <div className="flex w-full flex-1 flex-col gap-1">
