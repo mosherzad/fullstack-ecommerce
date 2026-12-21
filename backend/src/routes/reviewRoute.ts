@@ -1,4 +1,4 @@
-import exporess from "express";
+import express from "express";
 import {
   createReview,
   deleteReview,
@@ -13,7 +13,7 @@ import {
   updateReviewSchema,
 } from "../schemas/reviewShema.js";
 
-const router = exporess.Router();
+const router = express.Router();
 
 router
   .route("/products/:id/reviews")

@@ -8,17 +8,19 @@ async function startServer() {
     await prisma.$connect();
 
     console.log("Database connected successfully");
-    const server = app.listen(3000, () => {
-      console.log("Server running on http://localhost:3000");
+    const server = app.listen(4000, () => {
+      console.log("Server running on http://localhost:4000");
     });
     const stopRecoveryWorker = startStripeWebhookRecoveryWorker();
     let shutdownPromise: Promise<void> | null = null;
 
     const shutdown = (signal: string) => {
       if (shutdownPromise) return shutdownPromise;
-      console.log(`Received ${signal}; stopping Stripe recovery and HTTP server`);
+      console.log(
+        `Received ${signal}; stopping Stripe recovery and HTTP server`,
+      );
       const serverClosed = new Promise<void>((resolve, reject) => {
-        server.close((error) => error ? reject(error) : resolve());
+        server.close((error) => (error ? reject(error) : resolve()));
       });
       shutdownPromise = (async () => {
         try {

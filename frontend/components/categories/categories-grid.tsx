@@ -9,7 +9,7 @@ export default function CategoriesGrid() {
       {categories.map((category) => (
         <Link
           key={category.id}
-          href={`/categories/${category.slug}`}
+          href={`/categories/${category.id}`}
           className="group overflow-hidden rounded-xl border border-border bg-background transition-all duration-300 hover:-translate-y-1 hover:border-secondary/30 hover:shadow-lg"
         >
           <div className="relative aspect-4/3 overflow-hidden bg-surface-low p-3 sm:p-4">
