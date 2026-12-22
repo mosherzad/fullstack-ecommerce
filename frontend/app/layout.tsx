@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
-import { Cairo, IBM_Plex_Sans_Arabic, Geist } from "next/font/google";
+import {
+  Noto_Kufi_Arabic,
+  IBM_Plex_Sans_Arabic,
+  Geist,
+} from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { DirectionProvider } from "@/components/ui/direction";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
-const cairo = Cairo({
+const kufi = Noto_Kufi_Arabic({
   subsets: ["arabic", "latin"],
   weight: ["600", "700"],
   variable: "--font-display-family",
@@ -37,7 +41,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className={cn("font-sans", geist.variable)}>
       <body
-        className={`${cairo.variable} ${ibmPlex.variable} font-body antialiased`}
+        className={`${kufi.variable} ${ibmPlex.variable} font-body antialiased`}
       >
         <DirectionProvider direction="rtl">{children}</DirectionProvider>
       </body>

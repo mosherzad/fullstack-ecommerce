@@ -40,7 +40,7 @@ export const signUp = catchAsync(
     res.status(201).json({
       status: "success",
       message:
-        "Account created. Please check your email to verify your account.",
+        "Account created. if your email exists Please check your email to verify your account.",
       data: { user },
     });
   },
@@ -60,11 +60,11 @@ export const login = catchAsync(
 
     // TODO I COMMENT THIS JUST FOR NOW LATER I WILL COMMENT OUT
 
-    // if (!user.isEmailVerified) {
-    //   return next(
-    //     new AppError("Please verify your email before logging in.", 403),
-    //   );
-    // }
+    if (!user.isEmailVerified) {
+      return next(
+        new AppError("Please verify your email before logging in.", 403),
+      );
+    }
 
     const accessToken = createAccessToken(
       user.id,

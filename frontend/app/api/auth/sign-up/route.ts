@@ -14,15 +14,9 @@ export async function POST(request: Request) {
       body: JSON.stringify(credentials),
     });
 
-    const response = NextResponse.json(result.data);
-
-    const cookies = result.response.headers.getSetCookie();
-
-    for (const cookie of cookies) {
-      response.headers.append("Set-Cookie", cookie);
-    }
-
-    return response;
+    return NextResponse.json(result.data, {
+      status: result.response.status,
+    });
   } catch (error) {
     if (error instanceof ApiError) {
       return NextResponse.json(

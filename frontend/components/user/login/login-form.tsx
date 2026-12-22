@@ -110,9 +110,12 @@ export default function LoginForm() {
               />
             </div>
             {error && (
-              <p className="text-md text-red-600" role="alert">
+              <div
+                className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                role="alert"
+              >
                 {error}
-              </p>
+              </div>
             )}
           </div>
         </CardContent>
