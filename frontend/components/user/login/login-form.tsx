@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Image from "next/image";
 import { useState, type FormEvent } from "react";
+import { useGoogleAuth } from "@/hooks/use-google-auth";
 
 export default function LoginForm() {
   const [email, setEmail] = useState("");
@@ -49,6 +50,25 @@ export default function LoginForm() {
       setIsLoading(false);
     }
   };
+
+  const handleGoogleSuccess = async (idToken: string) => {
+    const response = await fetch("/api/auth/google", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ idToken }),
+    });
+
+    const data = await response.json();
+    alert("logged in with google success");
+    if (!response.ok) {
+      setError(data.message);
+      return;
+    }
+  };
+
+  const googleLogin = useGoogleAuth(handleGoogleSuccess);
 
   return (
     <Card className="w-full max-w-sm">
@@ -125,7 +145,12 @@ export default function LoginForm() {
             {isLoading ? "جاري تسجيل الدخول..." : "تسجيل الدخول"}
           </Button>
 
-          <Button type="button" variant="outline" className="w-full">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={googleLogin}
+          >
             تسجيل الدخول باستخدام Google
             <Image
               src="/images/google.svg"

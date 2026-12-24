@@ -14,6 +14,10 @@ export async function verifyGoogleToken(idToken: string) {
     throw new Error("Invalid Google token");
   }
 
+  if (payload.email_verified !== true) {
+    throw new Error("Google email is not verified");
+  }
+
   return {
     googleId: payload.sub,
     email: payload.email,

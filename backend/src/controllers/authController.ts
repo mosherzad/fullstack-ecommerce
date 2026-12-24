@@ -52,13 +52,15 @@ export const login = catchAsync(
       where: { email: req.body.email },
     });
 
-    if (!user || !(await bcrypt.compare(req.body.password, user.password))) {
+    if (
+      !user ||
+      !user.password ||
+      !(await bcrypt.compare(req.body.password, user.password))
+    ) {
       return next(new AppError("Invalid credentials", 400));
     }
 
     const { name, email, role } = user;
-
-    // TODO I COMMENT THIS JUST FOR NOW LATER I WILL COMMENT OUT
 
     if (!user.isEmailVerified) {
       return next(

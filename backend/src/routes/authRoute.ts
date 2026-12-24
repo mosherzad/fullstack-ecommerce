@@ -29,11 +29,13 @@ import {
   verifyEmail,
 } from "../controllers/emailValidationController.js";
 import { refreshAccessToken } from "../controllers/tokenController.js";
+import { googleLogin } from "../controllers/googleController.js";
 
 const router = express.Router();
 
 router.route("/sign-up").post(authLimiter, validateData(signUpSchema), signUp);
 router.route("/login").post(authLimiter, validateData(loginSchema), login);
+router.post("/google", googleLogin);
 router.route("/refresh").post(authLimiter, refreshAccessToken);
 router.route("/me").get(protect, getMe);
 router.route("/logout").post(logout);

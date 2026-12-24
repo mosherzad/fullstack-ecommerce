@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+
 import {
   Noto_Kufi_Arabic,
   IBM_Plex_Sans_Arabic,
@@ -7,6 +8,7 @@ import {
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { DirectionProvider } from "@/components/ui/direction";
+import GoogleProvider from "@/components/providers/google-provider";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -43,7 +45,9 @@ export default function RootLayout({
       <body
         className={`${kufi.variable} ${ibmPlex.variable} font-body antialiased`}
       >
-        <DirectionProvider direction="rtl">{children}</DirectionProvider>
+        <DirectionProvider>
+          <GoogleProvider>{children}</GoogleProvider>
+        </DirectionProvider>
       </body>
     </html>
   );
