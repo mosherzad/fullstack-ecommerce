@@ -7,20 +7,33 @@ import { ArrowRight, Eye, EyeOff, Lock, LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export default function ResetPasswordForm() {
+type ResetPasswordFormProp = {
+  resetToken: string;
+};
+export default function ResetPasswordForm({
+  resetToken,
+}: ResetPasswordFormProp) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [newPasswordConfirm, setNewPasswordConfirm] = useState("");
 
   const handleResetPassword = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     try {
-      const response = await fetch(`/api/auth/reset-password`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const response = await fetch(
+        `/api/auth/reset-password/${encodeURIComponent(resetToken)}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ newPassword, newPasswordConfirm }),
         },
-      });
+      );
+
+      console.log(response);
 
       const data = await response.json();
 
@@ -84,6 +97,8 @@ export default function ResetPasswordForm() {
                   id="password"
                   name="password"
                   type={showPassword ? "text" : "password"}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="أدخل كلمة المرور الجديدة"
                   autoComplete="new-password"
                   className="h-12 rounded-xl border-slate-200 pr-12 pl-12 text-right"
@@ -117,6 +132,8 @@ export default function ResetPasswordForm() {
                 <Input
                   id="confirmPassword"
                   name="confirmPassword"
+                  value={newPasswordConfirm}
+                  onChange={(e) => setNewPasswordConfirm(e.target.value)}
                   type={showConfirmPassword ? "text" : "password"}
                   placeholder="أعد إدخال كلمة المرور"
                   autoComplete="new-password"

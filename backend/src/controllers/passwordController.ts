@@ -88,7 +88,7 @@ export const forgotPassword = catchAsync(
       },
     });
 
-    const resetURL = `${process.env.FRONTEND_RESET_PASSWORD_URL}/api/v1/auth/reset-password/${resetToken}`;
+    const resetURL = `${process.env.FRONTEND_RESET_PASSWORD_URL}/reset-password/${resetToken}`;
 
     try {
       await sendEmail(

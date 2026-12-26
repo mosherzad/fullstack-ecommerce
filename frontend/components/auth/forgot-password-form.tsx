@@ -8,6 +8,7 @@ import { FormEvent, useState } from "react";
 
 export default function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
+  const [success, setSuccess] = useState(null);
 
   const handleSendResetPassword = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -20,11 +21,13 @@ export default function ForgotPasswordForm() {
         body: JSON.stringify({ email }),
       });
 
-      // if (!response.ok) {
-      //   throw new Error(data.message || "Failed to send rest password link");
-      // }
-      console.log(response);
-      // const data = await response.json();
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to send rest password link");
+      }
+
+      setSuccess(data.message);
     } catch (error) {
       console.error(error);
     }
