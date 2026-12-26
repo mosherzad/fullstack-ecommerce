@@ -14,6 +14,15 @@ export const updatePassword = catchAsync(
 
     if (!user) return next(new AppError("User not found", 404));
 
+    if (!user.password) {
+      return next(
+        new AppError(
+          "This account does not have a password. Please use Google login.",
+          400,
+        ),
+      );
+    }
+
     const isPasswordCorrect = await bcrypt.compare(
       req.body.currentPassword,
       user.password,
@@ -46,7 +55,7 @@ export const updatePassword = catchAsync(
   },
 );
 
-export const forgetPassword = catchAsync(
+export const forgotPassword = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
     const user = await prisma.user.findUnique({
       where: { email: req.body.email },

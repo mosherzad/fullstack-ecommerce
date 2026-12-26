@@ -62,11 +62,12 @@ export const login = catchAsync(
 
     const { name, email, role } = user;
 
-    if (!user.isEmailVerified) {
-      return next(
-        new AppError("Please verify your email before logging in.", 403),
-      );
-    }
+    // TODO UN COMMENT THIS LATER
+    // if (!user.isEmailVerified) {
+    //   return next(
+    //     new AppError("Please verify your email before logging in.", 403),
+    //   );
+    // }
 
     const accessToken = createAccessToken(
       user.id,

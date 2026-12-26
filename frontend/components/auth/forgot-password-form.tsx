@@ -1,10 +1,34 @@
+"use client";
 import Link from "next/link";
 import { ArrowRight, LockKeyhole, Mail, Send } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FormEvent, useState } from "react";
 
 export default function ForgotPasswordForm() {
+  const [email, setEmail] = useState("");
+
+  const handleSendResetPassword = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    try {
+      const response = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+      });
+
+      // if (!response.ok) {
+      //   throw new Error(data.message || "Failed to send rest password link");
+      // }
+      console.log(response);
+      // const data = await response.json();
+    } catch (error) {
+      console.error(error);
+    }
+  };
   return (
     <main
       dir="rtl"
@@ -39,7 +63,7 @@ export default function ForgotPasswordForm() {
             </p>
           </div>
 
-          <form className="space-y-6">
+          <form onSubmit={handleSendResetPassword} className="space-y-6">
             <div className="space-y-2">
               <label
                 htmlFor="email"
@@ -57,6 +81,8 @@ export default function ForgotPasswordForm() {
                 <Input
                   id="email"
                   name="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   type="email"
                   placeholder="أدخل بريدك الإلكتروني"
                   autoComplete="email"
@@ -66,7 +92,7 @@ export default function ForgotPasswordForm() {
             </div>
 
             <Button
-              type="button"
+              type="submit"
               className="h-12 w-full rounded-xl bg-[#0f2942] text-base font-semibold text-white hover:bg-[#006a61]"
             >
               <Send size={18} className="mr-2" />

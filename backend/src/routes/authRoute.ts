@@ -20,7 +20,7 @@ import {
   emailLimiter,
 } from "../middleware/rateLimiterMiddleware.js";
 import {
-  forgetPassword,
+  forgotPassword,
   resetPassword,
   updatePassword,
 } from "../controllers/passwordController.js";
@@ -50,8 +50,8 @@ router
   );
 
 router
-  .route("/forget-password")
-  .post(emailLimiter, validateData(forgetPasswordSchema), forgetPassword);
+  .route("/forgot-password")
+  .post(emailLimiter, validateData(forgetPasswordSchema), forgotPassword);
 router
   .route("/reset-password/:resetToken")
   .patch(authLimiter, validateData(resetPasswordSchema), resetPassword);
