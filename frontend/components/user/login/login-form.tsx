@@ -17,12 +17,15 @@ import { Label } from "@/components/ui/label";
 import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import { useGoogleAuth } from "@/hooks/use-google-auth";
-
+import { clientFetch } from "@/lib/api/client";
+import { useRouter } from "next/navigation";
 export default function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const router = useRouter();
 
   const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -31,19 +34,14 @@ export default function LoginForm() {
     setError("");
 
     try {
-      const response = await fetch("/api/auth/login", {
+      await clientFetch("/api/auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ email, password }),
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Login failed");
-      }
+      router.replace("/");
     } catch (error) {
       setError(error instanceof Error ? error.message : "Something went wrong");
     } finally {
@@ -52,19 +50,17 @@ export default function LoginForm() {
   };
 
   const handleGoogleSuccess = async (idToken: string) => {
-    const response = await fetch("/api/auth/google", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ idToken }),
-    });
-
-    const data = await response.json();
-    alert("logged in with google success");
-    if (!response.ok) {
-      setError(data.message);
-      return;
+    try {
+      await clientFetch("/api/auth/google", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ idToken }),
+      });
+      router.replace("/");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Something went wrong");
     }
   };
 

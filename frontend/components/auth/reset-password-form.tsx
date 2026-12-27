@@ -6,6 +6,7 @@ import { ArrowRight, Eye, EyeOff, Lock, LockKeyhole } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { clientFetch } from "@/lib/api/client";
 
 type ResetPasswordFormProp = {
   resetToken: string;
@@ -28,7 +29,7 @@ export default function ResetPasswordForm({
     setIsLoading(true);
 
     try {
-      const response = await fetch(
+      await clientFetch(
         `/api/auth/reset-password/${encodeURIComponent(resetToken)}`,
         {
           method: "PATCH",
@@ -38,13 +39,6 @@ export default function ResetPasswordForm({
           body: JSON.stringify({ newPassword, newPasswordConfirm }),
         },
       );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to reset password");
-      }
-
       setSuccess(true);
     } catch (error) {
       setError(

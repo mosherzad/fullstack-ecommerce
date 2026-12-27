@@ -5,6 +5,7 @@ import { ArrowRight, LockKeyhole, Mail, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormEvent, useState } from "react";
+import { clientFetch } from "@/lib/api/client";
 
 export default function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
@@ -19,20 +20,13 @@ export default function ForgotPasswordForm() {
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/auth/forgot-password", {
+      await clientFetch("/api/auth/forgot-password", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ email }),
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to send rest password link");
-      }
-
       setSuccess(true);
     } catch (error) {
       setError(
