@@ -16,6 +16,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useState, type FormEvent } from "react";
 import Image from "next/image";
+import { handleGoogleSuccess } from "@/lib/auth/google-auth";
+import { useRouter } from "next/navigation";
+import { useGoogleAuth } from "@/hooks/use-google-auth";
 
 export default function SignUpForm() {
   const [name, setName] = useState("");
@@ -25,6 +28,8 @@ export default function SignUpForm() {
   const [passwordConfirm, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const router = useRouter();
 
   const handleSignUp = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -54,6 +59,16 @@ export default function SignUpForm() {
       setIsLoading(false);
     }
   };
+
+  const onGoogleSuccess = (idToken: string) => {
+    handleGoogleSuccess({
+      idToken,
+      onSuccess: () => router.replace("/"),
+      onError: (message) => setError(message),
+    });
+  };
+
+  const googleSignup = useGoogleAuth(onGoogleSuccess);
 
   return (
     <Card className="w-full max-w-sm">
@@ -171,7 +186,12 @@ export default function SignUpForm() {
             {isLoading ? "جاري إنشاء حساب..." : " إنشاء حساب جديد"}
           </Button>
 
-          <Button type="button" variant="outline" className="w-full">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={googleSignup}
+          >
             إنشاء حساب جديد باستخدام Google
             <Image
               src="/images/google.svg"

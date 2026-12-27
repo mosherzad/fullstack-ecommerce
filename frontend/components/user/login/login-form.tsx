@@ -19,6 +19,7 @@ import { useState, type FormEvent } from "react";
 import { useGoogleAuth } from "@/hooks/use-google-auth";
 import { clientFetch } from "@/lib/api/client";
 import { useRouter } from "next/navigation";
+import { handleGoogleSuccess } from "@/lib/auth/google-auth";
 export default function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -49,22 +50,15 @@ export default function LoginForm() {
     }
   };
 
-  const handleGoogleSuccess = async (idToken: string) => {
-    try {
-      await clientFetch("/api/auth/google", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ idToken }),
-      });
-      router.replace("/");
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Something went wrong");
-    }
+  const onGoogleSuccess = (idToken: string) => {
+    handleGoogleSuccess({
+      idToken,
+      onSuccess: () => router.replace("/"),
+      onError: (message) => setError(message),
+    });
   };
 
-  const googleLogin = useGoogleAuth(handleGoogleSuccess);
+  const googleLogin = useGoogleAuth(onGoogleSuccess);
 
   return (
     <Card className="w-full max-w-sm">
