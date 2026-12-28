@@ -1,4 +1,4 @@
-import express from "express";
+﻿import express from "express";
 import {
   addToCart,
   clearCart,
@@ -21,12 +21,12 @@ router.use(protect);
 router.route("/").get(getCart).delete(clearCart);
 router.post("/items", validateData(addToCartSchema), addToCart);
 router
-  .route("/items/:productId")
+  .route("/items/:variantId")
   .patch(
-    validateId("productId"),
+    validateId("variantId"),
     validateData(updateCartItemSchema),
     updateCartItem,
   )
-  .delete(validateId("productId"), removeCartItem);
+  .delete(validateId("variantId"), removeCartItem);
 
 export default router;

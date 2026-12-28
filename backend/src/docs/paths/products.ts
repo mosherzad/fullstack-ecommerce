@@ -1,11 +1,11 @@
-/**
+﻿/**
  * @openapi
  * /api/v1/products:
  *   get:
  *     tags:
  *       - Products
  *     summary: List products
- *     description: Returns a paginated product catalog. Public requests omit products with zero stock. Search matches product name or description case-insensitively; categoryName is an exact, case-insensitive category-name filter. Price bounds are inclusive. This endpoint is public and does not require authentication.
+ *     description: Returns active products with an active variant in stock. Includes active variants, totalStock and available. Filtering, sorting and pagination apply to products.
  *     parameters:
  *       - name: search
  *         in: query
@@ -105,7 +105,7 @@
  *     tags:
  *       - Products
  *     summary: Get a product
- *     description: Returns one product by ID, including selected review fields and aggregate rating data. This public lookup does not filter out-of-stock products.
+ *     description: Returns one active product by ID with active variants and review statistics. Active variants with zero stock remain visible.
  *     parameters:
  *       - name: id
  *         in: path
@@ -143,7 +143,7 @@
  *     tags:
  *       - Products
  *     summary: List products for administrators
- *     description: Returns the paginated product catalog, including products with zero stock. Requires an authenticated ADMIN user; authentication uses the accessToken cookie.
+ *     description: Returns paginated products and all their variants, including inactive products and variants. Requires ADMIN.
  *     security:
  *       - accessTokenCookie: []
  *     parameters:
@@ -240,7 +240,7 @@
  *     tags:
  *       - Products
  *     summary: Create a product
- *     description: Creates a product as an administrator. The slug is generated from name; it is not an input field. image is an optional string value stored on the product, not an uploaded file. The created response contains the persisted Product fields, including the generated slug, nullable description and image, default isActive, and timestamps. Price is accepted as a JSON number and returned as a serialized Prisma Decimal string.
+ *     description: Creates a product and its initial variants atomically. SIMPLE requires one default variant. CLOTHING requires size and color for each variant. Price is shared and the server generates the slug.
  *     security:
  *       - accessTokenCookie: []
  *     requestBody:
@@ -285,7 +285,7 @@
  *     tags:
  *       - Products
  *     summary: Update a product
- *     description: Updates the supplied product fields as an administrator. All input properties are optional; name, when supplied, must contain at least 3 characters. The request does not accept slug, isActive, or generated response fields. image is an optional string, not an uploaded file. Price is accepted as a JSON number and returned as a serialized Prisma Decimal string.
+ *     description: Updates shared product fields and optional variant changes. Supply id to update an owned variant. Omit id to add a clothing combination. Omitted variants are retained. Product type and variant options are immutable.
  *     security:
  *       - accessTokenCookie: []
  *     parameters:
@@ -338,7 +338,7 @@
  *     tags:
  *       - Products
  *     summary: Delete a product
- *     description: Deletes a product by ID as an administrator.
+ *     description: Deactivates a product by ID while preserving variant references.
  *     security:
  *       - accessTokenCookie: []
  *     parameters:
@@ -350,7 +350,7 @@
  *           type: string
  *     responses:
  *       "200":
- *         description: Product deleted.
+ *         description: Product deactivated.
  *         content:
  *           application/json:
  *             schema:

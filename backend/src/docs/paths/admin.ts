@@ -1,11 +1,11 @@
-/**
+﻿/**
  * @openapi
  * /api/v1/admin/dashboard:
  *   get:
  *     tags:
  *       - Admin
  *     summary: Get dashboard statistics
- *     description: Returns counts for all users, active users, products, products with stock exactly zero, and orders, along with counts of PENDING and DELIVERED orders. revenue.total is the sum of totals for DELIVERED orders; if the aggregate is null, the controller returns numeric 0. Requires the accessToken cookie and the ADMIN role. No query parameters or request body are used. The global limiter allows 100 requests per 15 minutes.
+ *     description: Returns dashboard counts and revenue. Out of stock counts active products with no active variant in stock. Requires ADMIN.
  *     security:
  *       - accessTokenCookie: []
  *     responses:

@@ -1,10 +1,10 @@
 import prisma from "../../lib/prisma.js";
-import { getAllProductsService } from "../../services/productServices.js";
+import { inStockVariant } from "../../services/productServices.js";
 import { catchAsync } from "../../utils/catchAsync.js";
-import type { Request, Response, NextFunction } from "express";
+import type { Request, Response } from "express";
 
 export const getDashboardStats = catchAsync(
-  async (req: Request, res: Response) => {
+  async (_req: Request, res: Response) => {
     const [
       totalUsers,
       activeUsers,
@@ -18,7 +18,7 @@ export const getDashboardStats = catchAsync(
       prisma.user.count(),
       prisma.user.count({ where: { isActive: true } }),
       prisma.product.count(),
-      prisma.product.count({ where: { stock: 0 } }),
+      prisma.product.count({ where: { isActive: true, variants: { none: inStockVariant } } }),
       prisma.order.count(),
       prisma.order.count({ where: { status: "PENDING" } }),
       prisma.order.count({ where: { status: "DELIVERED" } }),

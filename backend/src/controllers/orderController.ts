@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from "express";
 import { catchAsync } from "../utils/catchAsync.js";
 import prisma from "../lib/prisma.js";
 import AppError from "../utils/appError.js";
+import { lockCartOwner } from "../services/cartServices.js";
 import {
   createOrderService,
   updateOrderStatusService,
@@ -108,15 +109,6 @@ const checkout = catchAsync(async (req: Request, res: Response) => {
   const { userId } = req.user!;
   const { shippingAddress, paymentMethod, code } = req.body;
 
-  const cart = await prisma.cart.findUnique({
-    where: { userId },
-    include: { items: true },
-  });
-
-  if (!cart || cart.items.length === 0) {
-    throw new AppError("Your cart is empty", 400);
-  }
-
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { email: true },
@@ -127,9 +119,18 @@ const checkout = catchAsync(async (req: Request, res: Response) => {
   }
 
   const order = await prisma.$transaction(async (tx) => {
+    await lockCartOwner(tx, userId);
+    const cart = await tx.cart.findUnique({
+      where: { userId },
+      include: { items: true },
+    });
+    if (!cart || cart.items.length === 0) {
+      throw new AppError("Your cart is empty", 400);
+    }
+
     const createdOrder = await createOrderService(
       cart.items.map((item) => ({
-        productId: item.productId,
+        variantId: item.variantId,
         quantity: item.quantity,
       })),
       userId,

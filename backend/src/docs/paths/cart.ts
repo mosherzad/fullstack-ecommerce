@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @openapi
  * /api/v1/cart:
  *   get:
@@ -38,7 +38,7 @@
  *     tags:
  *       - Cart
  *     summary: Clear the authenticated user's cart
- *     description: Deletes all CartItem records for the caller's existing cart and leaves the Cart record in place. Requires the accessToken cookie and no role restriction; any authenticated USER or ADMIN may clear their own cart. Product stock is not changed. The global limiter allows 100 requests per 15 minutes.
+ *     description: Deletes all CartItem records for the caller's existing cart and leaves the Cart record in place. Requires the accessToken cookie and no role restriction; any authenticated USER or ADMIN may clear their own cart. Variant stock is not changed. The global limiter allows 100 requests per 15 minutes.
  *     security:
  *       - accessTokenCookie: []
  *     responses:
@@ -66,8 +66,8 @@
  *   post:
  *     tags:
  *       - Cart
- *     summary: Add a product to the cart
- *     description: Adds a positive integer quantity for a product to the caller's cart. The productId is a string with no format validation. If the cart does not exist, it is created. If the product is already present, the requested quantity is incremented onto the current quantity; the combined quantity must not exceed the product's available stock. This operation does not decrement product stock. Requires the accessToken cookie and no role restriction; any authenticated USER or ADMIN may modify their own cart. The global limiter allows 100 requests per 15 minutes.
+ *     summary: Add a variant to the cart
+ *     description: Adds a quantity of a selected variant. The parent and variant must be active and the combined quantity must fit current variant stock. Cart changes do not reserve stock.
  *     security:
  *       - accessTokenCookie: []
  *     requestBody:
@@ -95,7 +95,7 @@
  *                   required: [cartItem]
  *               required: [status, data]
  *       "400":
- *         description: Zod validation failed (productId must be a string and quantity must be a positive integer) or combined quantity exceeds available stock.
+ *         description: Zod validation failed (variantId must be a string and quantity must be a positive integer) or combined quantity exceeds available stock.
  *         content:
  *           application/json:
  *             schema:
@@ -103,7 +103,7 @@
  *       "401":
  *         $ref: "#/components/responses/Unauthorized"
  *       "404":
- *         description: The requested product does not exist.
+ *         description: The requested variant does not exist.
  *         content:
  *           application/json:
  *             schema:
@@ -113,19 +113,19 @@
  *       "500":
  *         $ref: "#/components/responses/InternalServerError"
  *
- * /api/v1/cart/items/{productId}:
+ * /api/v1/cart/items/{variantId}:
  *   patch:
  *     tags:
  *       - Cart
  *     summary: Set a cart item's quantity
- *     description: Replaces the quantity for an item already in the caller's cart. The productId path value only requires a non-empty path value; the route does not validate a CUID format. The cart, product, and matching cart item must exist. quantity must be a positive integer and may not exceed available product stock. This operation does not decrement product stock. Requires the accessToken cookie and no role restriction; any authenticated USER or ADMIN may modify their own cart. The global limiter allows 100 requests per 15 minutes.
+ *     description: Changes the quantity of an existing variant cart line. An increase requires an active variant and product with enough stock. Unavailable lines can be reduced or removed.
  *     security:
  *       - accessTokenCookie: []
  *     parameters:
- *       - name: productId
+ *       - name: variantId
  *         in: path
  *         required: true
- *         description: Product ID identifying the cart item.
+ *         description: Variant ID identifying the cart item.
  *         schema:
  *           type: string
  *     requestBody:
@@ -161,7 +161,7 @@
  *       "401":
  *         $ref: "#/components/responses/Unauthorized"
  *       "404":
- *         description: The caller's cart, product, or matching cart item was not found.
+ *         description: The caller's cart, variant, or matching cart item was not found.
  *         content:
  *           application/json:
  *             schema:
@@ -173,15 +173,15 @@
  *   delete:
  *     tags:
  *       - Cart
- *     summary: Remove a product from the cart
- *     description: Deletes the matching CartItem from the caller's existing cart. The productId path value only requires a non-empty path value; it is not format-validated. An existing cart and matching cart item are required. Requires the accessToken cookie and no role restriction; any authenticated USER or ADMIN may modify their own cart. Product stock is not changed. The global limiter allows 100 requests per 15 minutes.
+ *     summary: Remove a variant from the cart
+ *     description: Deletes the matching CartItem from the caller's existing cart. The variantId path value only requires a non-empty path value; it is not format-validated. An existing cart and matching cart item are required. Requires the accessToken cookie and no role restriction; any authenticated USER or ADMIN may modify their own cart. Variant stock is not changed. The global limiter allows 100 requests per 15 minutes.
  *     security:
  *       - accessTokenCookie: []
  *     parameters:
- *       - name: productId
+ *       - name: variantId
  *         in: path
  *         required: true
- *         description: Product ID identifying the cart item to remove.
+ *         description: Variant ID identifying the cart item to remove.
  *         schema:
  *           type: string
  *     responses:

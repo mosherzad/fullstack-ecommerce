@@ -1,5 +1,5 @@
 import { catchAsync } from "../../utils/catchAsync.js";
-import type { Request, Response, NextFunction } from "express";
+import type { Request, Response } from "express";
 import { getAllOrdersService } from "../../services/orderServices.js";
 import prisma from "../../lib/prisma.js";
 import AppError from "../../utils/appError.js";
@@ -28,9 +28,10 @@ export const getAllOrders = catchAsync(async (req: Request, res: Response) => {
 });
 
 export const getOrderById = catchAsync(
-  async (req: Request, res: Response, next: NextFunction) => {
+  async (req: Request, res: Response) => {
     const order = await prisma.order.findUnique({
       where: { id: req.params.id as string },
+      include: { items: true },
     });
 
     if (!order) throw new AppError("Order not found", 404);

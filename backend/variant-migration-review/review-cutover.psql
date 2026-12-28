@@ -1,0 +1,14 @@
+-- Rehearsal only, after existing history has been replayed on an approved empty database.
+-- This harness does not reset a database or register Prisma migration history.
+\set ON_ERROR_STOP on
+\prompt 'Approved disposable isolated database and earlier migration history replayed (true/false)? ' proceed
+\if :proceed
+BEGIN;
+\ir 00-audit.sql
+\ir 01-expand.sql
+\ir 04-contract.sql
+\ir 03-validate.sql
+COMMIT;
+\else
+\echo 'Review SQL skipped.'
+\endif

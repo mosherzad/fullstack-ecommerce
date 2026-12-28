@@ -1,4 +1,4 @@
-import type { NextFunction, Request, Response } from "express";
+﻿import type { NextFunction, Request, Response } from "express";
 import { catchAsync } from "../utils/catchAsync.js";
 import {
   addToCartServices,
@@ -9,10 +9,10 @@ import {
 } from "../services/cartServices.js";
 
 export const addToCart = catchAsync(async (req: Request, res: Response) => {
-  const { productId, quantity } = req.body;
+  const { variantId, quantity } = req.body;
   const userId = req.user!.userId;
 
-  const cartItem = await addToCartServices(userId, productId, quantity);
+  const cartItem = await addToCartServices(userId, variantId, quantity);
 
   res.status(200).json({
     status: "success",
@@ -38,11 +38,11 @@ export const getCart = catchAsync(
 export const updateCartItem = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
     const { quantity } = req.body;
-    const { productId } = req.params;
+    const { variantId } = req.params;
     const { userId } = req.user!;
     const cartItem = await updateCartItemServices(
       userId,
-      productId as string,
+      variantId as string,
       quantity,
     );
 
@@ -57,10 +57,10 @@ export const updateCartItem = catchAsync(
 
 export const removeCartItem = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
-    const { productId } = req.params;
+    const { variantId } = req.params;
     const { userId } = req.user!;
 
-    await removeFromCartServices(userId, productId as string);
+    await removeFromCartServices(userId, variantId as string);
 
     res.status(200).json({
       status: "success",

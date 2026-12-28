@@ -2,12 +2,12 @@ import type { Request, Response, NextFunction } from "express";
 import prisma from "../lib/prisma.js";
 import AppError from "../utils/appError.js";
 import { catchAsync } from "../utils/catchAsync.js";
-import { getAllProductsService } from "../services/productServices.js";
+import { getAllProductsService, getProductAvailability } from "../services/productServices.js";
 
-const getAllProducts = catchAsync(async (req: Request, res: Response) => {
+const getAllProducts = catchAsync(async (_req: Request, res: Response) => {
   const result = await getAllProductsService(
     res.locals.validatedQuery,
-    req.user?.role,
+    "USER",
   );
 
   res.status(200).json({
@@ -26,8 +26,9 @@ const getAllProducts = catchAsync(async (req: Request, res: Response) => {
 const getProductById = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
     const product = await prisma.product.findUnique({
-      where: { id: req.params.id as string },
+      where: { id: req.params.id as string, isActive: true },
       include: {
+        variants: { where: { isActive: true } },
         reviews: { select: { userId: true, rating: true, comment: true } },
       },
     });
@@ -50,10 +51,10 @@ const getProductById = catchAsync(
 
     const productWithRating = {
       ...product,
-      averageRating:
-        reviewStats._avg === null
-          ? null
-          : Number(reviewStats._avg.rating?.toFixed(2)),
+      ...getProductAvailability(product),
+      averageRating: reviewStats._avg.rating == null
+        ? null
+        : Number(reviewStats._avg.rating.toFixed(2)),
 
       reviewCount: reviewStats._count._all,
     };

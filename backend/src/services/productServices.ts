@@ -15,6 +15,19 @@ const defaultSort: Prisma.ProductOrderByWithRelationInput = {
   createdAt: "desc",
 };
 
+export const inStockVariant = { isActive: true, stock: { gt: 0 } };
+
+export const getProductAvailability = (product: {
+  isActive: boolean;
+  variants: { stock: number; isActive: boolean }[];
+}) => {
+  const totalStock = product.variants.reduce(
+    (total, variant) => total + (variant.isActive ? variant.stock : 0),
+    0,
+  );
+  return { totalStock, available: product.isActive && totalStock > 0 };
+};
+
 const sortOptions: Record<string, Prisma.ProductOrderByWithRelationInput> = {
   price_asc: { price: "asc" },
   price_desc: { price: "desc" },
@@ -40,7 +53,8 @@ export const getAllProductsService = async (
 
   const where: Prisma.ProductWhereInput = {
     ...(userRole !== "ADMIN" && {
-      stock: { gt: 0 },
+      isActive: true,
+      variants: { some: inStockVariant },
     }),
   };
 
@@ -85,6 +99,7 @@ export const getAllProductsService = async (
     prisma.product.findMany({
       where,
       include: {
+        variants: userRole === "ADMIN" ? true : { where: { isActive: true } },
         category: {
           select: { name: true },
         },
@@ -118,6 +133,7 @@ export const getAllProductsService = async (
 
     return {
       ...product,
+      ...getProductAvailability(product),
       averageRating: average == null ? null : Number(average.toFixed(2)),
       reviewCount: stats?._count._all ?? 0,
     };

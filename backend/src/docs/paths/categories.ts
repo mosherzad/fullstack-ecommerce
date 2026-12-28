@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @openapi
  * /api/v1/categories:
  *   get:
@@ -37,7 +37,7 @@
  *     tags:
  *       - Categories
  *     summary: Get a category
- *     description: Returns one category by ID without related products. This endpoint is public.
+ *     description: Returns one category by ID with active products and their variant-derived totalStock and available values.
  *     parameters:
  *       - name: id
  *         in: path
@@ -60,7 +60,22 @@
  *                   type: object
  *                   properties:
  *                     category:
- *                       $ref: "#/components/schemas/Category"
+ *                       allOf:
+ *                         - $ref: "#/components/schemas/Category"
+ *                         - type: object
+ *                           properties:
+ *                             products:
+ *                               type: array
+ *                               items:
+ *                                 type: object
+ *                                 required: [name, totalStock, available]
+ *                                 properties:
+ *                                   name:
+ *                                     type: string
+ *                                   totalStock:
+ *                                     type: integer
+ *                                   available:
+ *                                     type: boolean
  *                   required: [category]
  *               required: [status, data]
  *       "400":

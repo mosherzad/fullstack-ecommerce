@@ -1,11 +1,11 @@
-/**
+﻿/**
  * @openapi
  * /api/v1/orders/checkout:
  *   post:
  *     tags:
  *       - Orders
  *     summary: Checkout the authenticated user's cart
- *     description: Creates an order from the authenticated user's existing cart. It does not accept an item list in the request body; all cart items and quantities are read from the caller's cart. The shipping address and payment method are required. The subtotal is the sum of each cart product's current Decimal price multiplied by its cart quantity. A valid coupon code is optional and its discount is subtracted from the subtotal. Duplicate products, invalid products, insufficient stock, and coupon errors reject the transaction. Stock decrements and order creation are transactional with cart clearing; if a later step fails, the Prisma transaction rolls back stock and order changes. On success all CartItem rows for the cart are deleted within the same transaction. Requires the accessToken cookie and no role restriction. COD and STRIPE are accepted enum values, but no Stripe payment processing is implemented and payment status remains the Prisma default UNPAID. The global limiter allows 100 requests per 15 minutes.
+ *     description: Creates an order from the authenticated cart. Variant stock deduction, purchase snapshots and cart clearing occur in one transaction. The body supplies shippingAddress, paymentMethod and optional code.
  *     security:
  *       - accessTokenCookie: []
  *     requestBody:
@@ -36,7 +36,7 @@
  *                 - status
  *                 - data
  *       "400":
- *         description: Zod validation failed, the cart is empty, duplicate products exist, stock is insufficient, or a coupon is invalid or unavailable.
+ *         description: Zod validation failed, the cart is empty, duplicate variants exist, stock is insufficient, or a coupon is invalid or unavailable.
  *         content:
  *           application/json:
  *             schema:
@@ -97,7 +97,7 @@
  *     tags:
  *       - Orders
  *     summary: Get an order by ID as an administrator
- *     description: Retrieves one scalar Order record by ID. This route requires the accessToken cookie and the ADMIN role. It does not include order items or expanded product information; it returns the Prisma scalar order fields, including shippingAddress and paymentStatus. A regular USER receives 403 from restrictTo. The path ID only requires a non-empty value; validateId does not validate CUID format. The global limiter allows 100 requests per 15 minutes.
+ *     description: Retrieves an order and its historical item snapshots by ID. Requires an authenticated ADMIN.
  *     security:
  *       - accessTokenCookie: []
  *     parameters:
@@ -109,7 +109,7 @@
  *           type: string
  *     responses:
  *       "200":
- *         description: The scalar order record.
+ *         description: Order with purchase-time item snapshots.
  *         content:
  *           application/json:
  *             schema:
@@ -122,7 +122,15 @@
  *                   type: object
  *                   properties:
  *                     order:
- *                       $ref: "#/components/schemas/AdminOrder"
+ *                       allOf:
+ *                         - $ref: "#/components/schemas/AdminOrder"
+ *                         - type: object
+ *                           required: [items]
+ *                           properties:
+ *                             items:
+ *                               type: array
+ *                               items:
+ *                                 $ref: "#/components/schemas/OrderItem"
  *                   required:
  *                     - order
  *               required:
@@ -144,7 +152,7 @@
  *     tags:
  *       - Orders
  *     summary: Update an order status
- *     description: Updates an order status with role-dependent rules. An owner may submit only CANCELLED and only while the order is PENDING; cancellation restores every order item's quantity to product stock and is blocked when already cancelled. An ADMIN may set PENDING, SHIPPED, DELIVERED, or CANCELLED, may not set PROCESSING because the Zod request enum excludes it, and may cancel only a PENDING order. The service prevents a different user from changing status. It also blocks cancellation of already-cancelled or non-PENDING orders and uses an update transaction with optimistic status matching to prevent concurrent changes. PROCESSING is a Prisma model status but is not accepted as an update value. Status is optional in Zod, but omission is not a meaningful update; a regular user receives 400 and an administrator may receive a no-change result only if such an update is accepted by Prisma. The response includes the order with its OrderItem rows, but not expanded Product objects. The global limiter allows 100 requests per 15 minutes.
+ *     description: Updates order status under existing role and payment rules. Qualifying cancellation restores exact variant quantities atomically. Cancelled orders cannot be reopened.
  *     security:
  *       - accessTokenCookie: []
  *     parameters:

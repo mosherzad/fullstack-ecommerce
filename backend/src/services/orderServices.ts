@@ -1,4 +1,4 @@
-import type { PaymentMethod, Prisma } from "../generated/prisma/browser.js";
+import { Prisma, type PaymentMethod } from "../generated/prisma/client.js";
 import prisma from "../lib/prisma.js";
 import AppError from "../utils/appError.js";
 import { validateCouponService } from "./validateCouponServices.js";
@@ -61,7 +61,7 @@ export const getAllOrdersService = async (
 };
 
 export const createOrderService = async (
-  items: { productId: string; quantity: number }[],
+  items: { variantId: string; quantity: number }[],
   userId: string,
   checkout: CheckoutData,
   tx: Prisma.TransactionClient,
@@ -69,32 +69,44 @@ export const createOrderService = async (
   if (!Array.isArray(items) || items.length === 0) {
     throw new AppError("Order must contain at least one item", 400);
   }
-
-  const productIds = items.map((item) => item.productId);
-
-  if (new Set(productIds).size !== productIds.length) {
-    throw new AppError("Duplicate products are not allowed", 400);
+  if (items.some(({ quantity }) => !Number.isInteger(quantity) || quantity <= 0)) {
+    throw new AppError("Order item quantities must be positive integers", 400);
   }
 
-  const products = await tx.product.findMany({
+  const variantIds = items.map((item) => item.variantId);
+
+  if (new Set(variantIds).size !== variantIds.length) {
+    throw new AppError("Duplicate variants are not allowed", 400);
+  }
+
+  // Keep parent prices and activation stable until checkout commits.
+  await tx.$queryRaw`
+    SELECT p.id FROM "Product" p WHERE p.id IN (
+      SELECT "productId" FROM "ProductVariant" WHERE id IN (${Prisma.join(variantIds)})
+    ) ORDER BY p.id FOR SHARE
+  `;
+  const variants = await tx.productVariant.findMany({
     where: {
-      id: { in: productIds },
+      id: { in: variantIds },
     },
+    include: { product: true },
   });
 
-  if (products.length !== productIds.length) {
-    throw new AppError("One or more products are invalid", 400);
-  }
+  const variantsById = new Map(variants.map((variant) => [variant.id, variant]));
+  let subtotal = new Prisma.Decimal(0);
+  const orderItems: Prisma.OrderItemUncheckedCreateWithoutOrderInput[] = [];
 
-  let subtotal = 0;
-  const orderItems = [];
+  for (const item of [...items].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
+    const variant = variantsById.get(item.variantId);
+    if (!variant?.isActive || !variant.product.isActive) {
+      throw new AppError("One or more variants are unavailable", 400);
+    }
+    const product = variant.product;
 
-  for (const item of items) {
-    const product = products.find((p) => p.id === item.productId)!;
-
-    const updated = await tx.product.updateMany({
+    const updated = await tx.productVariant.updateMany({
       where: {
-        id: product.id,
+        id: variant.id,
+        isActive: true,
         stock: { gte: item.quantity },
       },
       data: {
@@ -106,10 +118,15 @@ export const createOrderService = async (
       throw new AppError(`Not enough stock for ${product.name}`, 400);
     }
 
-    subtotal += Number(product.price) * item.quantity;
+    subtotal = subtotal.plus(product.price.mul(item.quantity));
 
     orderItems.push({
-      productId: product.id,
+      variantId: variant.id,
+      productName: product.name,
+      productImage: product.image,
+      variantSku: variant.sku,
+      size: variant.size,
+      color: variant.color,
       quantity: item.quantity,
       price: product.price,
     });
@@ -125,11 +142,11 @@ export const createOrderService = async (
       throw new AppError("Coupon nou found", 404);
     }
 
-    coupon = await validateCouponService(selectedCoupon.code, subtotal, tx);
+    coupon = await validateCouponService(selectedCoupon.code, subtotal.toNumber(), tx);
   }
 
   const discountAmount = coupon?.discountAmount ?? 0;
-  const finalTotal = subtotal - Number(discountAmount);
+  const finalTotal = subtotal.minus(discountAmount);
 
   return tx.order.create({
     data: {
@@ -181,11 +198,11 @@ export const updateOrderStatusService = async (
     }
   }
 
-  if (status === "CANCELLED") {
-    if (order.status === "CANCELLED") {
-      throw new AppError("Order is already cancelled", 400);
-    }
+  if (order.status === "CANCELLED") {
+    throw new AppError("Order is already cancelled", 400);
+  }
 
+  if (status === "CANCELLED") {
     if (order.status !== "PENDING") {
       throw new AppError("Only pending orders can be cancelled", 400);
     }
@@ -258,6 +275,17 @@ export const updateOrderStatusService = async (
       throw new AppError("Order not found", 404);
     }
 
+    if (currentOrder.status === "CANCELLED") {
+      throw new AppError("Order is already cancelled", 409);
+    }
+
+    if (
+      (currentOrder.status === "SHIPPED" || currentOrder.status === "DELIVERED") &&
+      (status === "PENDING" || status === "PROCESSING")
+    ) {
+      throw new AppError("Fulfilled orders cannot return to pending or processing", 409);
+    }
+
     if (status === "CANCELLED") {
       if (currentOrder.status !== "PENDING") {
         throw new AppError("Order has already been cancelled or changed", 409);
@@ -318,9 +346,9 @@ export const updateOrderStatusService = async (
     }
 
     if (status === "CANCELLED") {
-      for (const item of currentOrder.items) {
-        await tx.product.update({
-          where: { id: item.productId },
+      for (const item of [...currentOrder.items].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
+        await tx.productVariant.update({
+          where: { id: item.variantId },
           data: {
             stock: { increment: item.quantity },
           },

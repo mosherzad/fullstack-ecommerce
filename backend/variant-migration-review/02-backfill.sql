@@ -1,0 +1,2 @@
+-- Intentionally empty. The clean setup uses no data conversion or backfill.
+-- Seed through the variant-aware application only after schema and code are compatible.

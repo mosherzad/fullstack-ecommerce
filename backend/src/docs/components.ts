@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @openapi
  * components:
  *   schemas:
@@ -57,6 +57,113 @@
  *         - rating
  *         - comment
  *
+ *     ProductVariant:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *         productId:
+ *           type: string
+ *         sku:
+ *           type: string
+ *         size:
+ *           type: string
+ *           nullable: true
+ *         color:
+ *           type: string
+ *           nullable: true
+ *         stock:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 2147483647
+ *         isActive:
+ *           type: boolean
+ *         createdAt:
+ *           type: string
+ *           format: date-time
+ *         updatedAt:
+ *           type: string
+ *           format: date-time
+ *       required: [id, productId, sku, size, color, stock, isActive, createdAt, updatedAt]
+ *
+ *     CreateSimpleVariantInput:
+ *       type: object
+ *       additionalProperties: false
+ *       properties:
+ *         sku:
+ *           type: string
+ *           minLength: 1
+ *           pattern: '\S'
+ *         size:
+ *           type: string
+ *           nullable: true
+ *           enum: [null]
+ *         color:
+ *           type: string
+ *           nullable: true
+ *           enum: [null]
+ *         stock:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 2147483647
+ *         isActive:
+ *           type: boolean
+ *       required: [sku, stock]
+ *
+ *     CreateClothingVariantInput:
+ *       type: object
+ *       additionalProperties: false
+ *       properties:
+ *         sku:
+ *           type: string
+ *           minLength: 1
+ *           pattern: '\S'
+ *         size:
+ *           type: string
+ *           minLength: 1
+ *           pattern: '\S'
+ *         color:
+ *           type: string
+ *           minLength: 1
+ *           pattern: '\S'
+ *         stock:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 2147483647
+ *         isActive:
+ *           type: boolean
+ *       required: [sku, size, color, stock]
+ *
+ *     EditVariantInput:
+ *       type: object
+ *       additionalProperties: false
+ *       properties:
+ *         id:
+ *           type: string
+ *           minLength: 1
+ *         sku:
+ *           type: string
+ *           minLength: 1
+ *           pattern: '\S'
+ *         stock:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 2147483647
+ *         expectedStock:
+ *           type: integer
+ *           minimum: 0
+ *           maximum: 2147483647
+ *           description: Stock shown when the admin loaded the variant. A mismatch returns HTTP 409 and rolls back the product update.
+ *         isActive:
+ *           type: boolean
+ *       required: [id]
+ *       oneOf:
+ *         - required: [stock, expectedStock]
+ *         - not:
+ *             anyOf:
+ *               - required: [stock]
+ *               - required: [expectedStock]
+ *
  *     ProductBase:
  *       type: object
  *       properties:
@@ -72,8 +179,18 @@
  *         price:
  *           type: string
  *           description: Prisma Decimal serialized as a JSON string.
- *         stock:
+ *         type:
+ *           type: string
+ *           enum: [SIMPLE, CLOTHING]
+ *         totalStock:
  *           type: integer
+ *           description: Sum of active variant stock.
+ *         available:
+ *           type: boolean
+ *         variants:
+ *           type: array
+ *           items:
+ *             $ref: "#/components/schemas/ProductVariant"
  *         image:
  *           type: string
  *           nullable: true
@@ -98,7 +215,10 @@
  *         - slug
  *         - description
  *         - price
- *         - stock
+ *         - type
+ *         - totalStock
+ *         - available
+ *         - variants
  *         - image
  *         - isActive
  *         - categoryId
@@ -144,8 +264,18 @@
  *         price:
  *           type: string
  *           description: Prisma Decimal serialized as a JSON string.
- *         stock:
+ *         type:
+ *           type: string
+ *           enum: [SIMPLE, CLOTHING]
+ *         totalStock:
  *           type: integer
+ *           description: Sum of active variant stock.
+ *         available:
+ *           type: boolean
+ *         variants:
+ *           type: array
+ *           items:
+ *             $ref: "#/components/schemas/ProductVariant"
  *         image:
  *           type: string
  *           nullable: true
@@ -165,7 +295,10 @@
  *         - slug
  *         - description
  *         - price
- *         - stock
+ *         - type
+ *         - totalStock
+ *         - available
+ *         - variants
  *         - image
  *         - isActive
  *         - categoryId
@@ -174,6 +307,7 @@
  *
  *     CreateProductInput:
  *       type: object
+ *       additionalProperties: false
  *       properties:
  *         name:
  *           type: string
@@ -184,21 +318,44 @@
  *           type: number
  *           minimum: 0
  *           exclusiveMinimum: true
- *         stock:
- *           type: integer
- *           minimum: 0
+ *         type:
+ *           type: string
+ *           enum: [SIMPLE, CLOTHING]
+ *         variants:
+ *           type: array
  *         categoryId:
  *           type: string
+ *           minLength: 1
  *         image:
  *           type: string
  *       required:
  *         - name
  *         - price
- *         - stock
+ *         - type
+ *         - variants
  *         - categoryId
+ *       oneOf:
+ *         - properties:
+ *             type:
+ *               enum: [SIMPLE]
+ *             variants:
+ *               type: array
+ *               minItems: 1
+ *               maxItems: 1
+ *               items:
+ *                 $ref: "#/components/schemas/CreateSimpleVariantInput"
+ *         - properties:
+ *             type:
+ *               enum: [CLOTHING]
+ *             variants:
+ *               type: array
+ *               minItems: 1
+ *               items:
+ *                 $ref: "#/components/schemas/CreateClothingVariantInput"
  *
  *     UpdateProductInput:
  *       type: object
+ *       additionalProperties: false
  *       properties:
  *         name:
  *           type: string
@@ -209,11 +366,18 @@
  *           type: number
  *           minimum: 0
  *           exclusiveMinimum: true
- *         stock:
- *           type: integer
- *           minimum: 0
+ *         isActive:
+ *           type: boolean
+ *         variants:
+ *           type: array
+ *           description: Supply id for an existing variant. Omitted variants remain unchanged.
+ *           items:
+ *             oneOf:
+ *               - $ref: "#/components/schemas/EditVariantInput"
+ *               - $ref: "#/components/schemas/CreateClothingVariantInput"
  *         categoryId:
  *           type: string
+ *           minLength: 1
  *         image:
  *           type: string
  *
@@ -272,7 +436,7 @@
  *           type: string
  *         cartId:
  *           type: string
- *         productId:
+ *         variantId:
  *           type: string
  *         quantity:
  *           type: integer
@@ -280,7 +444,7 @@
  *       required:
  *         - id
  *         - cartId
- *         - productId
+ *         - variantId
  *         - quantity
  *
  *     CartProductSummary:
@@ -298,7 +462,10 @@
  *           description: Prisma Decimal serialized as a JSON string.
  *         slug:
  *           type: string
+ *         isActive:
+ *           type: boolean
  *       required:
+ *         - isActive
  *         - id
  *         - name
  *         - image
@@ -312,19 +479,25 @@
  *           type: string
  *         cartId:
  *           type: string
- *         productId:
+ *         variantId:
  *           type: string
  *         quantity:
  *           type: integer
  *           minimum: 1
- *         product:
- *           $ref: "#/components/schemas/CartProductSummary"
+ *         variant:
+ *           allOf:
+ *             - $ref: "#/components/schemas/ProductVariant"
+ *             - type: object
+ *               properties:
+ *                 product:
+ *                   $ref: "#/components/schemas/CartProductSummary"
+ *               required: [product]
  *       required:
  *         - id
  *         - cartId
- *         - productId
+ *         - variantId
  *         - quantity
- *         - product
+ *         - variant
  *
  *     Cart:
  *       type: object
@@ -353,13 +526,13 @@
  *     AddToCartInput:
  *       type: object
  *       properties:
- *         productId:
+ *         variantId:
  *           type: string
  *         quantity:
  *           type: integer
  *           minimum: 1
  *       required:
- *         - productId
+ *         - variantId
  *         - quantity
  *
  *     UpdateCartItemInput:
@@ -594,7 +767,7 @@
  *           type: string
  *         orderId:
  *           type: string
- *         productId:
+ *         variantId:
  *           type: string
  *         quantity:
  *           type: integer
@@ -604,10 +777,28 @@
  *         createdAt:
  *           type: string
  *           format: date-time
+ *         productName:
+ *           type: string
+ *         productImage:
+ *           type: string
+ *           nullable: true
+ *         variantSku:
+ *           type: string
+ *         size:
+ *           type: string
+ *           nullable: true
+ *         color:
+ *           type: string
+ *           nullable: true
  *       required:
+ *         - productName
+ *         - productImage
+ *         - variantSku
+ *         - size
+ *         - color
  *         - id
  *         - orderId
- *         - productId
+ *         - variantId
  *         - quantity
  *         - price
  *         - createdAt

@@ -1,4 +1,4 @@
-import { getStripe } from "../utils/stripe.js";
+﻿import { getStripe } from "../utils/stripe.js";
 import AppError from "../utils/appError.js";
 import prisma from "../lib/prisma.js";
 import type Stripe from "stripe";
@@ -548,9 +548,9 @@ export const completeCheckoutSessionService = async (
         if (cancelled.count !== 1) {
           throw new AppError("Could not cancel order after coupon validation failed", 409);
         }
-        for (const item of order.items) {
-          await tx.product.update({
-            where: { id: item.productId },
+        for (const item of [...order.items].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
+          await tx.productVariant.update({
+            where: { id: item.variantId },
             data: { stock: { increment: item.quantity } },
           });
         }
@@ -617,9 +617,9 @@ export const cancelUnpaidStripeOrderService = async (
       return { processed: false, reason: "Order already changed" };
     }
 
-    for (const item of order.items) {
-      await tx.product.update({
-        where: { id: item.productId },
+    for (const item of [...order.items].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
+      await tx.productVariant.update({
+        where: { id: item.variantId },
         data: {
           stock: { increment: item.quantity },
         },

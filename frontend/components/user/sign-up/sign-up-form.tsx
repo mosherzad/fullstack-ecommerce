@@ -19,6 +19,7 @@ import Image from "next/image";
 import { handleGoogleSuccess } from "@/lib/auth/google-auth";
 import { useRouter } from "next/navigation";
 import { useGoogleAuth } from "@/hooks/use-google-auth";
+import { clientFetch } from "@/lib/api/client";
 
 export default function SignUpForm() {
   const [name, setName] = useState("");
@@ -38,19 +39,13 @@ export default function SignUpForm() {
     setError("");
 
     try {
-      const response = await fetch("/api/auth/sign-up", {
+      const data = await clientFetch<{ message: string }>("/api/auth/sign-up", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ name, email, password, passwordConfirm }),
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Sign up failed");
-      }
 
       setSuccess(data.message);
     } catch (error) {
